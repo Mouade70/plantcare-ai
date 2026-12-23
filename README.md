@@ -1,3 +1,206 @@
-# PlantCare AI
+<div align="center">
 
-Plant disease detection PWA. Local on-device engine, Google Gemini (free models) and Groq, English/French.
+<img src="assets/banner.svg" alt="PlantCare AI — One photo. One clear answer." width="100%" />
+
+# 🌿 PlantCare AI
+
+### Photograph a leaf. Know what's hurting it. Know exactly what to do next.
+
+<p>
+  <a href="https://plantcare-ai-mu.vercel.app"><img alt="Live demo" src="https://img.shields.io/badge/▶_Live_Demo-plantcare--ai--mu.vercel.app-1DB954?style=for-the-badge&logo=vercel&logoColor=white" /></a>
+  <a href="LICENSE"><img alt="License: MIT" src="https://img.shields.io/badge/License-MIT-FFD23F?style=for-the-badge" /></a>
+  <img alt="PWA" src="https://img.shields.io/badge/PWA-Installable-4ECDC4?style=for-the-badge&logo=pwa&logoColor=white" />
+  <img alt="No build step" src="https://img.shields.io/badge/Build-None_Required-111111?style=for-the-badge" />
+</p>
+
+<p>
+  <img alt="ONNX Runtime Web" src="https://img.shields.io/badge/Local_Engine-ONNX_Runtime_Web-005CED?style=flat-square&logo=onnx&logoColor=white" />
+  <img alt="Gemini free tier" src="https://img.shields.io/badge/Gemini-Free_Tier_Only-8E75B2?style=flat-square&logo=googlegemini&logoColor=white" />
+  <img alt="Groq" src="https://img.shields.io/badge/Groq-Qwen3.8--27B_Vision-F55036?style=flat-square" />
+  <img alt="Languages" src="https://img.shields.io/badge/Languages-English_·_Français-FF6B6B?style=flat-square" />
+</p>
+
+**[▶ Open the live app](https://plantcare-ai-mu.vercel.app)** ·
+**[🧠 Local model](#-the-local-engine)** ·
+**[🚀 Quick start](#-quick-start)** ·
+**[🏗️ Architecture](#️-architecture)** ·
+**[🔐 Privacy](#-privacy-by-design)**
+
+</div>
+
+---
+
+> [!NOTE]
+> PlantCare AI is a **zero-backend, installable PWA**. There is no server to run,
+> no account to create, and no build step. The local diagnosis engine — model
+> **and** runtime — ships inside this repository under [`assets/`](assets/).
+
+## ✨ Why PlantCare AI?
+
+| | |
+|---|---|
+| 📸 **One-photo diagnosis** | Camera, gallery, drag-and-drop or paste — with a leaf-framing guide and an image-quality gate that tells you *how* to retake a bad photo. |
+| 🧠 **Three engines, your choice** | On-device **Local**, Google **Gemini** (free-tier models only), or **Groq** vision — plus a **Compare** mode that cross-checks Local against a cloud engine. |
+| 🔒 **Private by default** | Local mode never uploads your photo. Cloud keys are *yours*, kept only in session memory, and sent only to the provider you chose. |
+| 📴 **Works offline** | Installable PWA with a service worker that caches the app shell **and** the local model for full offline diagnosis. |
+| 🌍 **English & French** | The whole interface — and the diagnosis itself — switches language. |
+| 🎨 **Neo-Brutalism UI** | Bold borders, hard shadows, honest states: loading skeletons, empty states, error hints, 48px+ touch targets, safe-area aware. |
+
+## 🔀 Choose your engine
+
+| Engine | Runs where | Key needed | Best for |
+|---|---|---|---|
+| 🟢 **Local** | 100% on your device | ❌ None | Fast, private screening of the 14 trained crops — even offline |
+| 🔵 **Gemini** | Google AI Studio | ✅ Your free key | Full report + treatment plan for *any* plant |
+| 🟠 **Groq** | Groq Cloud (`qwen/qwen3.8-27b`) | ✅ Your Groq key | Very fast full vision report |
+| 🟣 **Compare** | Local + Gemini/Groq | ✅ Cloud key | A second opinion, with an agreement indicator |
+
+> [!TIP]
+> Not sure? Start with **Local** — it's instant and private. Switch to
+> **Compare** when the plant is outside the 14 trained crops or the result
+> looks uncertain.
+
+## 🧠 The local engine
+
+The engine lives **in this repository** — no CDN, no download-on-first-use:
+
+```text
+assets/
+├── plant-model.onnx                  # MobileNetV2 · uint8-quantized · 2.6 MB
+├── ort.wasm.min.js                   # ONNX Runtime Web 1.22.0 (loader)
+├── ort-wasm-simd-threaded.js         # ONNX Runtime Web glue
+└── ort-wasm-simd-threaded.wasm       # ONNX Runtime Web binary · 11 MB
+```
+
+- **Model:** [`onnx-community/mobilenet_v2_1.0_224-plant-disease-identification-ONNX`](https://huggingface.co/onnx-community/mobilenet_v2_1.0_224-plant-disease-identification-ONNX) — MobileNetV2 fine-tuned on **PlantVillage**, **38 crop/disease classes** across **14 crops**, ~**95.4%** accuracy on its evaluation set.
+- **Smarter inference:** 4-view test-time augmentation (center crop, wide crop, mirrored, brightness-normalized) with averaged softmax top-3 and per-view agreement.
+- **Honest confidence:** reliability level (High / Medium / Low) from confidence, margin, entropy, view agreement and image quality — with an out-of-distribution caution instead of false certainty.
+- **Quality gate:** blur, exposure, resolution and green-leaf coverage checks, with specific retake guidance in English and French.
+- **Severity estimate:** approximate affected-leaf-area from lesion-like color segmentation, clearly labeled as an estimate.
+- **Care guidance:** per-category plans — healthy, fungal, bacterial, viral, pest/mite, nutrient-like.
+
+> [!WARNING]
+> **Honest limit:** the model was trained mostly on single-leaf, lab-style
+> photos. Cluttered field photos, shadows, multiple leaves or unusual cameras
+> will be less accurate. For anything outside the 14 crops, use Gemini, Groq,
+> or Compare.
+
+## 🚀 Quick start
+
+### ▶ Use it now
+
+Open **[plantcare-ai-mu.vercel.app](https://plantcare-ai-mu.vercel.app)** — on
+Android Chrome: menu **⋮ → Install app**. On iPhone/iPad Safari:
+**Share → Add to Home Screen**.
+
+### 💻 Run it locally
+
+No dependencies, no build:
+
+```bash
+git clone https://github.com/Mouade70/plantcare-ai.git
+cd plantcare-ai
+python3 -m http.server 8000
+# → http://localhost:8000
+```
+
+> [!IMPORTANT]
+> Serve it over `http://localhost` or HTTPS — browsers only allow camera,
+> service workers and WASM caching in secure contexts. Opening `index.html`
+> as a `file://` page will not give you the full PWA.
+
+### 🔑 Add a cloud key (optional)
+
+1. Open **Settings** in the app.
+2. Paste your own **Gemini** key from [Google AI Studio](https://aistudio.google.com) (free tier) and/or your **Groq** key from the [Groq Console](https://console.groq.com).
+3. Tap **Test connection**, then diagnose.
+
+Keys live only in the tab's session memory — they are never stored, never
+sent anywhere except the provider's own API, and disappear on reload.
+
+## 🏗️ Architecture
+
+```mermaid
+flowchart TD
+    A["📸 Photo<br/>camera · gallery · drop · paste"] --> B["🔎 Quality gate<br/>blur · exposure · leaf coverage"]
+    B --> C{"Engine"}
+    C -->|Local| D["🧠 ONNX Runtime Web<br/>MobileNetV2 · 4-view TTA"]
+    C -->|Gemini| E["🔵 Gemini free-tier<br/>structured JSON diagnosis"]
+    C -->|Groq| F["🟠 Qwen3.8-27B vision<br/>JSON mode"]
+    C -->|Compare| G["🟣 Local + Cloud<br/>agreement check"]
+    D --> H["📋 Diagnosis report<br/>severity · treatment · prevention"]
+    E --> H
+    F --> H
+    G --> H
+    H --> I["🕘 Session history<br/>follow-up photo · before/after · share"]
+```
+
+**Design decisions**
+
+- **Static-first:** one `index.html` app + `assets/` engine. Deploys anywhere static files are served; currently on **Vercel** with automatic production deploys from `main`.
+- **Resilient cloud calls:** structured-JSON schema with a no-schema retry, image resizing, 45s timeout, backoff on network/5xx, and automatic fallback across free Gemini models on quota (429) or model-unavailable (404) — always naming the model that actually answered.
+- **Session-only state:** keys, history, language and engine choices live in tab memory only. Privacy text in the app matches this behavior exactly.
+
+## 📁 Repository structure
+
+```text
+plantcare-ai/
+├── index.html              # The whole app: UI, i18n (EN/FR), engines, legal pages
+├── manifest.webmanifest    # PWA manifest (icons, theme, standalone display)
+├── sw.js                   # Service worker: shell + local-model offline cache
+├── icon.svg                # Vector app icon
+├── package.json            # Metadata only — no dependencies, no build
+├── vercel.json             # Static deployment config (no install/build command)
+├── assets/
+│   ├── banner.svg          # README banner
+│   ├── plant-model.onnx    # 🧠 Local model (MobileNetV2, PlantVillage 38 classes)
+│   ├── ort.wasm.min.js     # ONNX Runtime Web loader
+│   ├── ort-wasm-simd-threaded.js
+│   ├── ort-wasm-simd-threaded.wasm
+│   ├── icon-192.png · icon-512.png · icon-maskable-512.png
+│   └── apple-touch-icon.png
+├── README.md
+├── CONTRIBUTING.md
+├── CHANGELOG.md
+├── SECURITY.md
+└── LICENSE
+```
+
+## 🔐 Privacy by design
+
+- 🟢 **Local mode:** your photo never leaves the device. Period.
+- 🔑 **Cloud modes:** your photo goes only to the provider *you* selected, with *your* key. Free-tier Gemini content may be used by Google to improve its products — the app says so, in plain language.
+- 🗄️ **No accounts, no tracking, no backend.** History and keys are session-only.
+- 📜 In-app **Terms of Use** and **Privacy Policy** (English & French), with a first-launch consent notice before the first diagnosis.
+
+## 🗺️ Roadmap
+
+- [ ] Optional persistence for keys/history (opt-in, encrypted at rest)
+- [ ] More crops via a larger local model
+- [ ] Arabic / Darija interface
+- [ ] Shareable diagnosis cards
+- [ ] Treatment reminders & follow-up timeline
+
+## 🤝 Contributing
+
+Issues and pull requests are welcome — see [CONTRIBUTING.md](CONTRIBUTING.md).
+Found a security issue? Please read [SECURITY.md](SECURITY.md) first.
+
+## 📄 License
+
+Released under the [MIT License](LICENSE) © Mouade.
+
+The local model is derived from
+[`onnx-community/mobilenet_v2_1.0_224-plant-disease-identification-ONNX`](https://huggingface.co/onnx-community/mobilenet_v2_1.0_224-plant-disease-identification-ONNX)
+(PlantVillage dataset); ONNX Runtime Web is © Microsoft. Their respective
+licenses apply to those components.
+
+---
+
+<div align="center">
+
+**🌿 PlantCare AI** — built by [Mouade](https://github.com/Mouade70) ·
+[Live app](https://plantcare-ai-mu.vercel.app) ·
+One photo. One clear answer.
+
+</div>

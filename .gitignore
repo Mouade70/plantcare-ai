@@ -1,0 +1,14 @@
+# OS / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Local env / secrets — never commit keys
+.env
+.env.*
+*.key
+
+# Misc
+node_modules/
+*.log

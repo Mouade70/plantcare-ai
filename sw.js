@@ -4,11 +4,11 @@
    served from the app root. When served from assets/ its scope is
    limited to assets/ by the browser, registration for the page is
    refused, and the app falls back to Cache Storage for the model. */
-var SHELL_CACHE = "plantcare-shell-v4";
-var MODEL_CACHE = "plantcare-local-model-v2";
+var SHELL_CACHE = "plantcare-shell-v5";
+var MODEL_CACHE = "plantcare-local-model-v3";
 var SHELL = ["./", "./index.html", "./manifest.webmanifest",
   "./icon.svg"];
-var MODEL_FILES = [];
+var MODEL_FILES = ["./assets/plant-model.onnx", "./assets/ort.wasm.min.js", "./assets/ort-wasm-simd-threaded.js", "./assets/ort-wasm-simd-threaded.wasm"];
 self.addEventListener("install", function (e) {
   e.waitUntil(Promise.all([
     caches.open(SHELL_CACHE).then(function (c) { return c.addAll(SHELL); }),

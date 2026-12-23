@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="360" viewBox="0 0 1280 360">
+  <rect width="1280" height="360" fill="#FFF6E3"/>
+  <rect x="28" y="28" width="1224" height="304" fill="#1DB954" stroke="#111" stroke-width="8"/>
+  <rect x="52" y="52" width="1176" height="256" fill="#FFF6E3" stroke="#111" stroke-width="6"/>
+  <circle cx="210" cy="180" r="86" fill="#FFD23F" stroke="#111" stroke-width="7"/>
+  <path d="M210 250 C150 190 160 110 235 92 C250 170 250 225 210 250 Z" fill="#1DB954" stroke="#111" stroke-width="7" stroke-linejoin="round"/>
+  <path d="M210 250 C205 200 218 145 235 92" fill="none" stroke="#111" stroke-width="6" stroke-linecap="round"/>
+  <text x="340" y="158" font-family="Arial, Helvetica, sans-serif" font-size="82" font-weight="900" fill="#111">PlantCare AI</text>
+  <text x="344" y="218" font-family="Arial, Helvetica, sans-serif" font-size="34" font-weight="700" fill="#111">One photo. One clear answer.</text>
+  <rect x="344" y="242" width="250" height="42" fill="#FF6B6B" stroke="#111" stroke-width="5"/>
+  <text x="366" y="271" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="900" fill="#111">LOCAL · GEMINI · GROQ</text>
+  <rect x="1010" y="74" width="150" height="42" fill="#4ECDC4" stroke="#111" stroke-width="5" transform="rotate(6 1085 95)"/>
+  <text x="1032" y="103" font-family="Arial, Helvetica, sans-serif" font-size="24" font-weight="900" fill="#111" transform="rotate(6 1085 95)">PWA READY</text>
+</svg>
