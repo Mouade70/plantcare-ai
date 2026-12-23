@@ -529,7 +529,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
       <h1><span data-i18n="heroA">Snap a leaf.</span> <span class="hl" data-i18n="heroB">Know what's wrong.</span></h1>
       <p data-i18n="heroP">One photo, one clear answer: what your plant is, what's hurting it, how serious it is, and exactly what to do next.</p>
       <div class="status-line">
-        <span class="pill"><span class="dot" id="engineDot"></span><span id="statusEngine">Local engine · bundled model</span></span>
+        <span class="pill"><span class="dot" id="engineDot"></span><span id="statusEngine">Local engine · on-device model</span></span>
         <span class="pill" id="statusPrivacy">Photo stays on this device</span>
         <span class="pill"><span class="dot" id="netDot"></span><span id="netBadge">Online</span></span>
         <button type="button" class="pill" id="installChip" hidden data-i18n="installApp">Install app</button>
@@ -599,7 +599,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
           <input type="radio" name="engine" value="local" checked>
           <span class="engine-box">
             <span class="e-head"><span data-i18n="engineLocal">Local</span><span class="e-badge" data-i18n="engineLocalBadge">BUNDLED · PRIVATE</span></span>
-            <p data-i18n="engineLocalDesc">Model built into the app. No key, no upload, works offline. Best for the 14 trained crops.</p>
+            <p data-i18n="engineLocalDesc">Runs on this device. No key, no photo upload. First use downloads the model once, then it is cached for offline use. Best for the 14 trained crops.</p>
           </span>
         </label>
         <label class="engine-opt">
@@ -736,16 +736,16 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
           <h3 data-i18n="localTitle">Local engine</h3>
           <span class="e-badge" data-i18n="engineLocalBadge">BUNDLED · PRIVATE</span>
         </div>
-        <p class="help" data-i18n="localHelp">MobileNetV2 fine-tuned on PlantVillage (38 crop/disease classes, 14 crops, about 95.4% accuracy on its evaluation set). The model and its ONNX runtime are bundled inside the app — nothing is downloaded from Hugging Face or a CDN, and your photos are never uploaded in Local mode.</p>
+        <p class="help" data-i18n="localHelp">MobileNetV2 fine-tuned on PlantVillage (38 crop/disease classes, 14 crops, about 95.4% accuracy on its evaluation set). On first Local use, the model downloads from Hugging Face and its ONNX runtime from jsDelivr, then both are cached on this device for offline use. Your photos are never uploaded in Local mode.</p>
         <div class="status-rows" id="localMetaRows">
-          <div class="row"><span data-i18n="localMetaStatus">Status</span><b id="localMetaStatusVal">Bundled / installed</b></div>
+          <div class="row"><span data-i18n="localMetaStatus">Status</span><b id="localMetaStatusVal">Downloaded / cached</b></div>
           <div class="row"><span data-i18n="localMetaModel">Model</span><code>mobilenet_v2_1.0_224-plant-disease-identification (uint8 quantized ONNX)</code></div>
           <div class="row"><span data-i18n="localMetaVersion">Version</span><b>PlantVillage 38 · v1</b></div>
           <div class="row"><span data-i18n="localMetaSize">Model size</span><b>2.6 MB (2,687,635 bytes)</b></div>
-          <div class="row"><span data-i18n="localMetaRuntime">Runtime</span><b>ONNX Runtime Web 1.22.0 · bundled (11.2 MB)</b></div>
+          <div class="row"><span data-i18n="localMetaRuntime">Runtime</span><b>ONNX Runtime Web 1.22.0 · cached after first load</b></div>
           <div class="row"><span>SHA-256</span><code>a8ebaf22…a364</code></div>
         </div>
-        <div class="key-status" id="localStatus"><span class="dot"></span><span id="localStatusText">Bundled model ready to load</span></div>
+        <div class="key-status" id="localStatus"><span class="dot"></span><span id="localStatusText">Local model ready to load</span></div>
         <div class="key-actions">
           <button type="button" class="btn btn-green btn-sm" id="testLocalBtn" data-i18n="testLocal">Test local engine</button>
           <button type="button" class="btn btn-yellow btn-sm" id="preloadLocalBtn" data-i18n="preloadLocal">Load model now</button>
@@ -875,13 +875,13 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
       <h2 data-i18n="appTitle">App</h2>
       <div class="card">
         <h2 class="sec" style="font-size:21px"><span class="step-num">⬇</span><span data-i18n="pwaTitle">Install &amp; offline (PWA)</span></h2>
-        <p class="help" data-i18n="pwaHelp">PlantCare AI can be installed like a native app. The local model and runtime are bundled with the app and cached on this device, so Local mode keeps working without a connection once the page is open.</p>
+        <p class="help" data-i18n="pwaHelp">PlantCare AI can be installed like a native app. The local model and runtime download on first Local use and are then cached on this device, so Local mode keeps working without a connection afterwards.</p>
         <div class="key-actions">
           <button type="button" class="btn btn-green btn-sm" id="installBtn" data-i18n="installApp">Install app</button>
         </div>
         <div class="pwa-status" id="pwaStatus"></div>
         <p class="help" id="installHelp" data-i18n="installHelp">No install prompt? On Android Chrome: menu ⋮ → “Install app”. On iPhone/iPad Safari: Share → “Add to Home Screen”.</p>
-        <p class="help" data-i18n="pwaLimit">Honest limit: a service worker can only control pages at or below its own folder. This hosted copy serves files from a sub-folder inside a sandboxed frame, so the browser may refuse full offline shell caching here. The manifest, icons, install guidance and on-device model cache still work; served from a normal web root, the included service worker caches the whole app shell too.</p>
+        <p class="help" data-i18n="pwaLimit">Served from a normal web root, the included service worker caches the whole app shell for offline use after the first visit.</p>
       </div>
     </div>
 
@@ -984,12 +984,12 @@ en:{
   engineLocal:"Local",engineGemini:"Gemini",engineGroq:"Groq",engineCompare:"Compare",
   engineLocalBadge:"BUNDLED · PRIVATE",engineGeminiBadge:"GOOGLE · FREE TIER",
   engineGroqBadge:"FAST · VISION",engineCompareBadge:"LOCAL + CLOUD",
-  engineLocalDesc:"Model built into the app. No key, no upload, works offline. Best for the 14 trained crops.",
+  engineLocalDesc:"Runs on this device. No key, no photo upload. First use downloads the model once, then it is cached for offline use. Best for the 14 trained crops.",
   engineGeminiDesc:"Google Gemini with your own AI Studio key. Full report and treatment plan for any plant.",
   engineGroqDesc:"Groq Qwen3.8-27B vision with your own Groq key. Very fast full report for any plant.",
   engineCompareDesc:"Local screening first, then Gemini or Groq verifies it. See both with an agreement check.",
   compareWith:"Compare Local against:",
-  statusLocal:"Local engine · bundled model",statusGemini:"Gemini · {model}",statusGroq:"Groq · Qwen3.8-27B",
+  statusLocal:"Local engine · on-device model",statusGemini:"Gemini · {model}",statusGroq:"Groq · Qwen3.8-27B",
   statusCompare:"Compare · Local + {provider}",
   privacyLocal:"Photo stays on this device",privacyGemini:"Photo goes only to Google (your key)",
   privacyGroq:"Photo goes only to Groq (your key)",privacyCompare:"Local first, then photo goes to {provider}",
@@ -1028,16 +1028,16 @@ en:{
   localFailedCompare:"Local engine failed, so only the cloud result is shown.",
   cloudRunning:"Local done — {provider} is verifying against the photo…",
   providersTitle:"Providers",localTitle:"Local engine",
-  localHelp:"MobileNetV2 fine-tuned on PlantVillage (38 crop/disease classes, 14 crops, about 95.4% accuracy on its evaluation set). The model and its ONNX runtime are bundled inside the app — nothing is downloaded from Hugging Face or a CDN, and your photos are never uploaded in Local mode.",
+  localHelp:"MobileNetV2 fine-tuned on PlantVillage (38 crop/disease classes, 14 crops, about 95.4% accuracy on its evaluation set). On first Local use, the model downloads from Hugging Face and its ONNX runtime from jsDelivr, then both are cached on this device for offline use. Your photos are never uploaded in Local mode.",
   localMetaStatus:"Status",localMetaModel:"Model",localMetaVersion:"Version",localMetaSize:"Model size",localMetaRuntime:"Runtime",
-  localBundled:"Bundled / installed",localLoaded:"Loaded and ready on this device",
-  localCached:"Bundled model cached for offline use",localNotLoaded:"Bundled model ready to load",
+  localBundled:"Downloaded / cached",localLoaded:"Loaded and ready on this device",
+  localCached:"Bundled model cached for offline use",localNotLoaded:"Local model ready to load",
   testLocal:"Test local engine",preloadLocal:"Load model now",clearLocalCache:"Clear cached copy",
   localCacheCleared:"Cached copy cleared — the bundled model is still in the app.",
   localReady:"Local model ready",localDownloading:"Loading bundled model…",
   localLoadingRuntime:"Loading on-device runtime…",localPreparing:"Preparing model…",
   localAnalyzing:"Analyzing on device…",localFromCache:"Served from this device (bundled / cached) — no upload.",
-  localDownloadNote:"Bundled with the app; first load caches it for offline use.",
+  localDownloadNote:"First load downloads it once and caches it for offline use.",
   localTestOk:"Self-check passed in {ms} ms — the bundled model ran on a test pattern and answered “{label}”. Local mode is working.",
   localTestFail:"Self-check failed: the bundled model could not run here. Cloud engines (Gemini/Groq) still work.",
   apiHelp:"Uses your own Google AI Studio key. It is kept only in this session's memory, never stored, and sent only to Google's Gemini API when you analyze or test.",
@@ -1066,9 +1066,9 @@ en:{
   getGroqA:"No key yet? Create one in the",getGroqB:" — free tier available.",
   langTitle:"Language",langHelp:"The whole app — and the diagnosis itself — switches to the language you pick.",
   appTitle:"App",pwaTitle:"Install & offline (PWA)",
-  pwaHelp:"PlantCare AI can be installed like a native app. The local model and runtime are bundled with the app and cached on this device, so Local mode keeps working without a connection once the page is open.",
+  pwaHelp:"PlantCare AI can be installed like a native app. The local model and runtime download on first Local use and are then cached on this device, so Local mode keeps working without a connection afterwards.",
   installHelp:"No install prompt? On Android Chrome: menu ⋮ → “Install app”. On iPhone/iPad Safari: Share → “Add to Home Screen”.",
-  pwaLimit:"Honest limit: a service worker can only control pages at or below its own folder. This hosted copy serves files from a sub-folder inside a sandboxed frame, so the browser may refuse full offline shell caching here. The manifest, icons, install guidance and on-device model cache still work; served from a normal web root, the included service worker caches the whole app shell too.",
+  pwaLimit:"Served from a normal web root, the included service worker caches the whole app shell for offline use after the first visit.",
   pwaManifest:"Manifest + maskable icons bundled",pwaSwOk:"Service worker active — offline shell cached",
   pwaSwUnsupported:"Service worker not supported by this browser",
   pwaSwLimited:"Service worker refused by this host (sandbox / sub-folder scope) — offline shell unavailable here, model cache still works",
