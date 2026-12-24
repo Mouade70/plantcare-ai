@@ -3,6 +3,38 @@
 All notable changes to PlantCare AI are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); versions follow SemVer.
 
+## [1.2.1] — 2026-12-24
+
+> Requested as the "1.2.0 update"; 1.2.0 already shipped earlier today, so
+> this is versioned 1.2.1.
+
+### Added
+- 🦙 **Ollama engine**: diagnosis with a vision model on your own computer
+  (default `http://localhost:11434`, model `llava`, both editable). Test
+  button lists installed models via `/api/tags`; same structured report as
+  Gemini/Groq; Compare can verify Local against Ollama; Plant Doctor can
+  answer through Ollama. No API key.
+- 🖥 **Local server engine**: any OpenAI-compatible local server — LM Studio,
+  llama.cpp server, LocalAI… (default `http://localhost:1234/v1`). Test via
+  `/models`, optional session-only API key, Compare + Plant Doctor support.
+- Honest connection guidance in-app (EN/FR): CORS (`OLLAMA_ORIGINS=*`,
+  LM Studio Enable CORS), https→localhost browser differences, and the fact
+  that on a phone `localhost` is the phone, not your PC.
+
+### Fixed
+- 📱 **Mobile UI was far too big**: compact density at phone widths
+  (smaller hero/cards/buttons/inputs/nav, 2-column engine grid, smaller
+  result typography) while keeping ≥44px touch targets. Bottom nav now
+  fits all 4 destinations in one row (was a 3-column grid wrapping).
+
+### Changed
+- CSP `connect-src` additionally allows `http://localhost:*` and
+  `http://127.0.0.1:*` for the local engines (LAN addresses are not allowed
+  by the CSP — documented limitation). Endpoint URLs are validated
+  (http/https only, no credentials). Endpoint/model names persist on-device;
+  the optional local-server key stays session-only. Privacy/Terms updated
+  EN/FR for the local-server data flow. Service-worker shell v7.
+
 ## [1.2.0] — 2026-12-24
 
 ### Added

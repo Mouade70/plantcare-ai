@@ -9,13 +9,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="PlantCare AI — photograph a plant leaf and get a diagnosis on-device, or with Google Gemini or Groq using your own API key.">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://huggingface.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://huggingface.co https://cdn.jsdelivr.net http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="app-v12.css">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="PlantCare AI">
-<title>PlantCare AI — V1.2</title>
+<title>PlantCare AI — V1.2.1</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
@@ -510,7 +510,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
   <div class="wrap head-in">
     <div class="logo">
       <span class="logo-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 12-10 1 8-2 14-7 15"/><path d="M4 21c2-6 6-10 11-12"/></svg></span>
-      <span>PlantCare <em>AI</em></span> <span class="version-badge">v1.2.0</span>
+      <span>PlantCare <em>AI</em></span> <span class="version-badge">v1.2.1</span>
     </div>
     <nav class="head-nav" aria-label="Main">
       <button type="button" data-nav="diagnose" aria-current="page" data-i18n="navDiagnose">Diagnose</button>
@@ -542,7 +542,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
     <div class="due-banner" id="dueBanner" hidden role="status"></div>
     <div class="consent" id="consentCard">
       <h2 data-i18n="consentTitle">Before your first diagnosis</h2>
-      <p data-i18n="consentBody">PlantCare AI gives AI guidance, not a definitive diagnosis. In Local mode your photo never leaves this device. In Gemini or Groq mode, your photo is sent to Google or Groq with your own API key. Please read and accept:</p>
+      <p data-i18n="consentBody">PlantCare AI gives AI guidance, not a definitive diagnosis. In Local mode your photo never leaves this device. In Gemini or Groq mode, your photo is sent to Google or Groq with your own API key. In Ollama or Local server mode, it is sent only to the server address you set. Please read and accept:</p>
       <div class="row">
         <button type="button" class="btn btn-green" id="consentAccept" data-i18n="consentAccept">I accept</button>
         <button type="button" class="linklike" id="consentTerms" data-i18n="termsTitle">Terms of Use</button>
@@ -624,10 +624,24 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
           </span>
         </label>
         <label class="engine-opt">
+          <input type="radio" name="engine" value="ollama">
+          <span class="engine-box">
+            <span class="e-head"><span>Ollama</span><span class="e-badge" data-i18n="engineOllamaBadge">YOUR PC · NO KEY</span></span>
+            <p data-i18n="engineOllamaDesc">A vision model running in Ollama on your own computer. Photo goes only to your Ollama server.</p>
+          </span>
+        </label>
+        <label class="engine-opt">
+          <input type="radio" name="engine" value="localserver">
+          <span class="engine-box">
+            <span class="e-head"><span data-i18n="engineLocalServer">Local server</span><span class="e-badge" data-i18n="engineLocalServerBadge">LM STUDIO · LLAMA.CPP</span></span>
+            <p data-i18n="engineLocalServerDesc">Any OpenAI-compatible local server (LM Studio, llama.cpp…). Photo goes only to that server.</p>
+          </span>
+        </label>
+        <label class="engine-opt">
           <input type="radio" name="engine" value="compare">
           <span class="engine-box">
             <span class="e-head"><span data-i18n="engineCompare">Compare</span><span class="e-badge" data-i18n="engineCompareBadge">LOCAL + CLOUD</span></span>
-            <p data-i18n="engineCompareDesc">Local screening first, then Gemini or Groq verifies it. See both with an agreement check.</p>
+            <p data-i18n="engineCompareDesc">Local screening first, then Gemini, Groq, Ollama or your local server verifies it. See both with an agreement check.</p>
           </span>
         </label>
       </div>
@@ -637,6 +651,8 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
         <div class="seg" role="radiogroup" aria-label="Cloud provider">
           <label><input type="radio" name="compareProvider" value="gemini" checked><span>Gemini</span></label>
           <label><input type="radio" name="compareProvider" value="groq"><span>Groq</span></label>
+          <label><input type="radio" name="compareProvider" value="ollama"><span>Ollama</span></label>
+          <label><input type="radio" name="compareProvider" value="localserver"><span data-i18n="engineLocalServer">Local server</span></label>
         </div>
       </div>
 
@@ -819,7 +835,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
         <div id="engineManagerRows"></div>
         <label class="switch-row"><input type="checkbox" id="fallbackToggle" checked>
           <span data-i18n="fallbackToggle">If a cloud engine fails, fall back to Local and explain why in the result</span></label>
-        <p class="help"><span class="version-badge">v1.2.0</span> <span data-i18n="savedDevice">Saved on this device</span>: profiles · history · reminders. API keys: session only.</p>
+        <p class="help"><span class="version-badge">v1.2.1</span> <span data-i18n="savedDevice">Saved on this device</span>: profiles · history · reminders. API keys: session only.</p>
       </div>
       <h2 data-i18n="providersTitle">Providers</h2>
 
@@ -953,6 +969,60 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
         <div class="free-note" data-i18n="groqFreeNote">Groq rate limits (requests and tokens per minute/day) belong to your own Groq account and plan. If you hit one, wait a minute or switch to Local or Gemini.</div>
         <p class="help"><span data-i18n="getGroqA">No key yet? Create one in the</span> <a href="https://console.groq.com/keys" target="_blank" rel="noopener">Groq Console</a><span data-i18n="getGroqB"> — free tier available.</span></p>
       </div>
+
+      <!-- Ollama provider -->
+      <div class="card provider-card">
+        <div class="prov-head">
+          <span class="prov-badge ollama" aria-hidden="true">🦙</span>
+          <h3>Ollama</h3>
+          <span class="e-badge" data-i18n="engineOllamaBadge">YOUR PC · NO KEY</span>
+        </div>
+        <p class="help" data-i18n="ollamaHelp">Runs a vision model in Ollama on your own computer (e.g. llava, llama3.2-vision, qwen2.5vl). No API key. Your photo is sent only to the Ollama address below.</p>
+        <div class="field">
+          <label for="ollamaUrlInput" data-i18n="ollamaUrlLabel">Ollama address</label>
+          <input type="url" id="ollamaUrlInput" value="http://localhost:11434" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">
+        </div>
+        <div class="field">
+          <label for="ollamaModelInput" data-i18n="ollamaModelLabel">Vision model name</label>
+          <input type="text" id="ollamaModelInput" value="llava" list="ollamaModelList" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <datalist id="ollamaModelList"></datalist>
+        </div>
+        <div class="key-status" id="ollamaStatus"><span class="dot"></span><span id="ollamaStatusText">http://localhost:11434 · llava</span></div>
+        <div class="key-actions">
+          <button type="button" class="btn btn-yellow btn-sm" id="testOllamaBtn" data-i18n="testOllama">Test Ollama connection</button>
+        </div>
+        <div class="alert" id="ollamaAlert" role="alert"></div>
+        <div class="free-note" data-i18n="ollamaCorsNote">If the test fails from this https page: start Ollama with OLLAMA_ORIGINS=* (allows this site to call it), keep it running, and use a vision model you have pulled (ollama pull llava). Chrome usually allows https → http://localhost; some browsers block it — then open PlantCare from http://localhost or use the bundled Local engine. On your phone, localhost is the phone itself, not your PC.</div>
+      </div>
+
+      <!-- Local server provider -->
+      <div class="card provider-card">
+        <div class="prov-head">
+          <span class="prov-badge localserver" aria-hidden="true">🖥</span>
+          <h3 data-i18n="localServerTitle">Local server (LM Studio / llama.cpp)</h3>
+          <span class="e-badge" data-i18n="engineLocalServerBadge">LM STUDIO · LLAMA.CPP</span>
+        </div>
+        <p class="help" data-i18n="localServerHelp">Any OpenAI-compatible server on your own computer — LM Studio, llama.cpp server, LocalAI… Load a vision model there first. Your photo is sent only to the address below.</p>
+        <div class="field">
+          <label for="localServerUrlInput" data-i18n="localServerUrlLabel">Server base address</label>
+          <input type="url" id="localServerUrlInput" value="http://localhost:1234/v1" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="url">
+        </div>
+        <div class="field">
+          <label for="localServerModelInput" data-i18n="localServerModelLabel">Vision model name</label>
+          <input type="text" id="localServerModelInput" value="" list="localServerModelList" placeholder="e.g. llava-v1.6-mistral-7b" autocomplete="off" autocapitalize="off" spellcheck="false">
+          <datalist id="localServerModelList"></datalist>
+        </div>
+        <div class="field">
+          <label for="localServerKeyInput" data-i18n="localServerKeyLabel">API key (optional, session only)</label>
+          <input type="password" id="localServerKeyInput" autocomplete="off" autocapitalize="off" spellcheck="false">
+        </div>
+        <div class="key-status" id="localServerStatus"><span class="dot"></span><span id="localServerStatusText">http://localhost:1234/v1</span></div>
+        <div class="key-actions">
+          <button type="button" class="btn btn-yellow btn-sm" id="testLocalServerBtn" data-i18n="testLocalServer">Test local server</button>
+        </div>
+        <div class="alert" id="localServerAlert" role="alert"></div>
+        <div class="free-note" data-i18n="localServerCorsNote">Enable CORS in your server (LM Studio: Server settings → Enable CORS) and keep it running with a vision model loaded. Chrome usually allows https → http://localhost; some browsers block it. On your phone, localhost is the phone itself, not your PC.</div>
+      </div>
     </div>
 
     <div class="set-section">
@@ -1006,7 +1076,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
   </section>
 
   <footer>
-    <span class="strip">PLANTCARE AI v1.2.0 · LOCAL + GEMINI + GROQ</span>
+    <span class="strip">PLANTCARE AI v1.2.1 · LOCAL + OLLAMA + GEMINI + GROQ</span>
     <p data-i18n="footer">Made for growers, gardeners and the plant-obsessed. AI guidance, not a lab test.</p>
     <div class="foot-links">
       <button type="button" class="linklike" id="footerTerms" data-i18n="termsTitle">Terms of Use</button>
@@ -1099,6 +1169,28 @@ en:{
   engineGeminiDesc:"Google Gemini with your own AI Studio key. Full report and treatment plan for any plant.",
   engineGroqDesc:"Groq Qwen3.8-27B vision with your own Groq key. Very fast full report for any plant.",
   engineCompareDesc:"Local screening first, then Gemini or Groq verifies it. See both with an agreement check.",
+  engineOllamaBadge:"YOUR PC · NO KEY",engineLocalServer:"Local server",engineLocalServerBadge:"LM STUDIO · LLAMA.CPP",
+  engineOllamaDesc:"A vision model running in Ollama on your own computer. Photo goes only to your Ollama server.",
+  engineLocalServerDesc:"Any OpenAI-compatible local server (LM Studio, llama.cpp…). Photo goes only to that server.",
+  statusOllama:"Ollama · {model}",statusLocalServer:"Local server · {model}",
+  privacyOllama:"Photo goes only to your Ollama server",privacyLocalServer:"Photo goes only to your local server",
+  hintReadyOllama:"Ready. Your Ollama model will examine the photo — it can take a while on a home PC.",
+  hintReadyLocalServer:"Ready. Your local server model will examine the photo — it can take a while on a home PC.",
+  progOllama:"Ollama is looking",progLocalServer:"Local server is looking",
+  errLocalServer:"Could not reach your local server. Is it running, with a vision model loaded? From this https page it also needs CORS allowed (Ollama: start with OLLAMA_ORIGINS=*; LM Studio: enable CORS). Chrome usually allows https → http://localhost, some browsers block it. On a phone, localhost is the phone, not your PC.",
+  errLocalServerModel:"Your local server answered, but that model was not found there. Pull/load a vision model (e.g. ollama pull llava) and check the model name in Settings — Test lists the models it sees.",
+  errEndpoint:"That server address is not valid. Use a full http:// or https:// address, e.g. http://localhost:11434 — check it in Settings.",
+  ollamaHelp:"Runs a vision model in Ollama on your own computer (e.g. llava, llama3.2-vision, qwen2.5vl). No API key. Your photo is sent only to the Ollama address below.",
+  ollamaUrlLabel:"Ollama address",ollamaModelLabel:"Vision model name",testOllama:"Test Ollama connection",
+  ollamaCorsNote:"If the test fails from this https page: start Ollama with OLLAMA_ORIGINS=* (allows this site to call it), keep it running, and use a vision model you have pulled (ollama pull llava). Chrome usually allows https → http://localhost; some browsers block it — then open PlantCare from http://localhost or use the bundled Local engine. On your phone, localhost is the phone itself, not your PC.",
+  localServerTitle:"Local server (LM Studio / llama.cpp)",
+  localServerHelp:"Any OpenAI-compatible server on your own computer — LM Studio, llama.cpp server, LocalAI… Load a vision model there first. Your photo is sent only to the address below.",
+  localServerUrlLabel:"Server base address",localServerModelLabel:"Vision model name",
+  localServerKeyLabel:"API key (optional, session only)",testLocalServer:"Test local server",
+  localServerCorsNote:"Enable CORS in your server (LM Studio: Server settings → Enable CORS) and keep it running with a vision model loaded. Chrome usually allows https → http://localhost; some browsers block it. On your phone, localhost is the phone itself, not your PC.",
+  localServerTestOk:"Connected. Models seen: {models}",
+  localServerModelMissing:"Connected, but “{model}” is not in its model list: {models}. Check the name — diagnosis may still fail.",
+  localServerNoModels:"Connected, but it reported no loaded models. Load a vision model in your server first.",
   compareWith:"Compare Local against:",
   statusLocal:"Local engine · bundled model",statusGemini:"Gemini · {model}",statusGroq:"Groq · Qwen3.8-27B",
   statusCompare:"Compare · Local + {provider}",
@@ -1274,7 +1366,7 @@ fr:{
   backOnline:"Connexion rétablie",wentOffline:"Vous êtes hors ligne. Le mode Local fonctionne ; Gemini et Groq demandent une connexion.",
   stepPhoto:"Photo",stepEngine:"Moteur & contexte",stepResult:"Résultat",
   consentTitle:"Avant votre premier diagnostic",
-  consentBody:"PlantCare AI donne des conseils d'IA, pas un diagnostic définitif. En mode Local, votre photo ne quitte jamais cet appareil. En mode Gemini ou Groq, votre photo est envoyée à Google ou à Groq avec votre propre clé API. Merci de lire et d'accepter :",
+  consentBody:"PlantCare AI donne des conseils d'IA, pas un diagnostic définitif. En mode Local, votre photo ne quitte jamais cet appareil. En mode Gemini ou Groq, votre photo est envoyée à Google ou à Groq avec votre propre clé API. En mode Ollama ou Serveur local, elle n'est envoyée qu'à l'adresse de serveur que vous définissez. Merci de lire et d'accepter :",
   consentAccept:"J'accepte",consentDone:"Merci — vous pouvez lancer un diagnostic.",
   hintNeedConsent:"Acceptez l'avis Conditions & Confidentialité ci-dessus pour lancer votre premier diagnostic.",
   step1:"Ajoutez une photo",dropTitle:"Déposez la photo de votre plante ici",
@@ -1290,7 +1382,29 @@ fr:{
   engineLocalDesc:"Modèle intégré à l'app. Sans clé, sans envoi, fonctionne hors ligne. Idéal pour les 14 cultures entraînées.",
   engineGeminiDesc:"Google Gemini avec votre propre clé AI Studio. Rapport complet et plan de traitement pour toute plante.",
   engineGroqDesc:"Groq Qwen3.8-27B vision avec votre propre clé Groq. Rapport complet très rapide pour toute plante.",
-  engineCompareDesc:"Dépistage local d'abord, puis Gemini ou Groq le vérifie. Voyez les deux avec un contrôle d'accord.",
+  engineCompareDesc:"Dépistage local d'abord, puis Gemini, Groq, Ollama ou votre serveur local le vérifie. Voyez les deux avec un contrôle d'accord.",
+  engineOllamaBadge:"VOTRE PC · SANS CLÉ",engineLocalServer:"Serveur local",engineLocalServerBadge:"LM STUDIO · LLAMA.CPP",
+  engineOllamaDesc:"Un modèle de vision dans Ollama sur votre propre ordinateur. La photo ne va qu'à votre serveur Ollama.",
+  engineLocalServerDesc:"Tout serveur local compatible OpenAI (LM Studio, llama.cpp…). La photo ne va qu'à ce serveur.",
+  statusOllama:"Ollama · {model}",statusLocalServer:"Serveur local · {model}",
+  privacyOllama:"La photo ne va qu'à votre serveur Ollama",privacyLocalServer:"La photo ne va qu'à votre serveur local",
+  hintReadyOllama:"Prêt. Votre modèle Ollama va examiner la photo — cela peut prendre un moment sur un PC maison.",
+  hintReadyLocalServer:"Prêt. Le modèle de votre serveur local va examiner la photo — cela peut prendre un moment sur un PC maison.",
+  progOllama:"Ollama examine",progLocalServer:"Le serveur local examine",
+  errLocalServer:"Serveur local injoignable. Est-il démarré, avec un modèle de vision chargé ? Depuis cette page https, il faut aussi autoriser CORS (Ollama : démarrer avec OLLAMA_ORIGINS=* ; LM Studio : activer CORS). Chrome autorise en général https → http://localhost, certains navigateurs le bloquent. Sur un téléphone, localhost désigne le téléphone, pas votre PC.",
+  errLocalServerModel:"Votre serveur local a répondu, mais ce modèle n'y est pas. Téléchargez/chargez un modèle de vision (ex. ollama pull llava) et vérifiez le nom dans les réglages — le test liste les modèles vus.",
+  errEndpoint:"Cette adresse de serveur n'est pas valide. Utilisez une adresse complète http:// ou https://, ex. http://localhost:11434 — vérifiez-la dans les réglages.",
+  ollamaHelp:"Exécute un modèle de vision dans Ollama sur votre propre ordinateur (ex. llava, llama3.2-vision, qwen2.5vl). Sans clé API. Votre photo n'est envoyée qu'à l'adresse Ollama ci-dessous.",
+  ollamaUrlLabel:"Adresse Ollama",ollamaModelLabel:"Nom du modèle de vision",testOllama:"Tester la connexion Ollama",
+  ollamaCorsNote:"Si le test échoue depuis cette page https : démarrez Ollama avec OLLAMA_ORIGINS=* (autorise ce site à l'appeler), laissez-le tourner, et utilisez un modèle de vision téléchargé (ollama pull llava). Chrome autorise en général https → http://localhost ; certains navigateurs le bloquent — ouvrez alors PlantCare depuis http://localhost ou utilisez le moteur Local intégré. Sur votre téléphone, localhost désigne le téléphone, pas votre PC.",
+  localServerTitle:"Serveur local (LM Studio / llama.cpp)",
+  localServerHelp:"Tout serveur compatible OpenAI sur votre propre ordinateur — LM Studio, serveur llama.cpp, LocalAI… Chargez-y d'abord un modèle de vision. Votre photo n'est envoyée qu'à l'adresse ci-dessous.",
+  localServerUrlLabel:"Adresse de base du serveur",localServerModelLabel:"Nom du modèle de vision",
+  localServerKeyLabel:"Clé API (optionnel, session uniquement)",testLocalServer:"Tester le serveur local",
+  localServerCorsNote:"Activez CORS dans votre serveur (LM Studio : réglages du serveur → Enable CORS) et laissez-le tourner avec un modèle de vision chargé. Chrome autorise en général https → http://localhost ; certains navigateurs le bloquent. Sur votre téléphone, localhost désigne le téléphone, pas votre PC.",
+  localServerTestOk:"Connecté. Modèles vus : {models}",
+  localServerModelMissing:"Connecté, mais « {model} » n'est pas dans sa liste de modèles : {models}. Vérifiez le nom — le diagnostic peut échouer.",
+  localServerNoModels:"Connecté, mais aucun modèle chargé signalé. Chargez d'abord un modèle de vision dans votre serveur.",
   compareWith:"Comparer Local avec :",
   statusLocal:"Moteur local · modèle intégré",statusGemini:"Gemini · {model}",statusGroq:"Groq · Qwen3.8-27B",
   statusCompare:"Comparer · Local + {provider}",
@@ -1450,7 +1564,7 @@ var LEGAL={
 en:{
  terms:{title:"Terms of Use",intro:"Plain-language terms for PlantCare AI. By accepting the notice and using the app, you agree to what follows.",
   sections:[
-   ["1. What PlantCare AI is","PlantCare AI helps you understand a plant problem from a photo. It offers three engines: a local model bundled in the app, Google Gemini, and Groq. The cloud engines run with your own API keys."],
+   ["1. What PlantCare AI is","PlantCare AI helps you understand a plant problem from a photo. It offers these engines: a local model bundled in the app, Ollama or another local server on your own computer, Google Gemini, and Groq. The cloud engines run with your own API keys; Ollama/local-server modes talk only to the server address you set."],
    ["2. AI guidance, not a definitive diagnosis","Every result is an AI opinion based on one photo and the context you add. It can be wrong, especially with look-alike diseases, poor photos, or plants outside the local model's 14 trained crops. It is not a laboratory test and does not replace a qualified agronomist, plant clinic, or extension service."],
    ["3. Before any treatment","Confirm the diagnosis before any chemical treatment. Prefer cultural and biological methods first. If you use a plant-protection product, follow your local agricultural regulations and the product label exactly — the label is the law. PlantCare AI never gives precise chemical dosages; any product class mentioned is a starting point for your own verification."],
    ["4. Your responsibilities",["Only upload photos you have the right to use, and avoid photos showing people, private property details, or anything you would not want sent to a cloud provider in Gemini/Groq mode.","Keep your API keys secret. You are responsible for all use made with your keys, including any costs or quota consumption on your Google or Groq account.","Check results against what you see on the real plant before acting, especially for food crops, large plantings, or anything with safety or income at stake."]],
@@ -1459,11 +1573,12 @@ en:{
    ["7. No warranty","The app and its results are provided “as is”, without warranty of accuracy, fitness for a particular purpose, or uninterrupted availability. Plant outcomes depend on many factors outside the app's control."],
    ["8. Liability","To the extent allowed by law, PlantCare AI and its makers are not liable for crop loss, plant damage, or other harm resulting from acting on an AI result without independent confirmation."],
    ["9. Changes","These terms may be updated as the app evolves. The date at the top shows the latest version. Continuing to use the app after an update means you accept the updated terms."]]},
- privacy:{title:"Privacy Policy",intro:"Short version: Local mode is fully private. Cloud modes send your photo to the provider you chose, with your own key. There are no accounts, no tracking, and no ads.",
+ privacy:{title:"Privacy Policy",intro:"Short version: Local mode is fully private. Ollama/local-server modes send your photo only to your own server. Cloud modes send it to the provider you chose, with your own key. There are no accounts, no tracking, and no ads.",
   sections:[
    ["1. Local mode — photo never leaves your device","The local model (MobileNetV2, PlantVillage 38 classes) and its ONNX runtime are bundled inside the app. Analysis runs entirely in your browser. Your photo, context, and results are not uploaded anywhere in Local mode."],
    ["2. Gemini mode — photo goes to Google","When you analyze with Gemini (or Compare with Gemini), your compressed photo and the context you typed are sent directly from your browser to Google's Gemini API, using your own Google AI Studio key. Google's handling of that data is governed by Google's policies; on the free tier, Google may use submitted content to improve its products. PlantCare AI has no server in between and never sees your photo or key."],
    ["3. Groq mode — photo goes to Groq","When you analyze with Groq (or Compare with Groq), your compressed photo and context are sent directly from your browser to Groq's API (Qwen3.8-27B vision model), using your own Groq key, under Groq's policies. Again, there is no PlantCare server in between."],
+   ["3b. Ollama / local server mode — photo goes to your own server","When you analyze with Ollama or a local server (LM Studio, llama.cpp…), or Compare against one, your compressed photo and context are sent directly from your browser to the server address you entered in Settings — normally your own computer. PlantCare has no server in between and receives nothing. What that server does with the data is under your control; if you point it at someone else's machine, their rules apply. The optional local-server API key, if you enter one, is session-only like the cloud keys. Endpoint and model names you enter are saved on this device so you don't retype them."],
    ["4. API keys — session memory only","Your Gemini and Groq keys are kept only in this tab's memory for the current session. They are never stored on a server, never written to local storage or cookies, and never sent anywhere except to their own provider (Google or Groq) when you analyze or test a connection. Closing or reloading the tab erases them. You can also remove a key at any time in Settings."],
    ["5. History, plant profiles and reminders — saved on your device","Since V1.2, diagnosis history, plant profiles, care notes, observations, watering logs and reminders are saved locally in your browser (IndexedDB) on this device so they survive reloads. Nothing is uploaded, synced or shared. You can delete any diagnosis, plant profile or reminder, or clear all history, at any time. Clearing your browser site data also erases them. API keys are never saved — see section 4."],
    ["5b. Reminders and notifications","Care reminders run entirely in the app on your device. Browser notifications are used only if you explicitly allow them, and only to show a due reminder. No push server is involved."],
@@ -1476,7 +1591,7 @@ en:{
 fr:{
  terms:{title:"Conditions d'utilisation",intro:"Conditions en langage simple pour PlantCare AI. En acceptant l'avis et en utilisant l'app, vous acceptez ce qui suit.",
   sections:[
-   ["1. Ce qu'est PlantCare AI","PlantCare AI vous aide à comprendre un problème de plante à partir d'une photo. Trois moteurs sont proposés : un modèle local intégré à l'app, Google Gemini, et Groq. Les moteurs cloud fonctionnent avec vos propres clés API."],
+   ["1. Ce qu'est PlantCare AI","PlantCare AI vous aide à comprendre un problème de plante à partir d'une photo. Ces moteurs sont proposés : un modèle local intégré à l'app, Ollama ou un autre serveur local sur votre propre ordinateur, Google Gemini, et Groq. Les moteurs cloud fonctionnent avec vos propres clés API ; les modes Ollama/serveur local ne parlent qu'à l'adresse de serveur que vous définissez."],
    ["2. Conseil d'IA, pas un diagnostic définitif","Chaque résultat est un avis d'IA fondé sur une seule photo et le contexte ajouté. Il peut être faux, surtout avec des maladies qui se ressemblent, des photos de mauvaise qualité, ou des plantes hors des 14 cultures du modèle local. Ce n'est pas un test de laboratoire et cela ne remplace ni un agronome qualifié, ni une clinique des plantes, ni un service de vulgarisation."],
    ["3. Avant tout traitement","Confirmez le diagnostic avant tout traitement chimique. Préférez d'abord les méthodes culturales et biologiques. Si vous utilisez un produit phytosanitaire, respectez exactement la réglementation agricole locale et l'étiquette du produit — l'étiquette fait loi. PlantCare AI ne donne jamais de dosages chimiques précis ; toute classe de produit mentionnée est un point de départ pour votre propre vérification."],
    ["4. Vos responsabilités",["N'envoyez que des photos que vous avez le droit d'utiliser, et évitez les photos montrant des personnes, des détails de propriété privée, ou tout ce que vous ne voudriez pas envoyer à un fournisseur cloud en mode Gemini/Groq.","Gardez vos clés API secrètes. Vous êtes responsable de toute utilisation faite avec vos clés, y compris les coûts ou la consommation de quota sur votre compte Google ou Groq.","Confrontez les résultats à ce que vous voyez sur la vraie plante avant d'agir, surtout pour les cultures alimentaires, les grandes plantations, ou tout enjeu de sécurité ou de revenu."]],
@@ -1485,11 +1600,12 @@ fr:{
    ["7. Aucune garantie","L'app et ses résultats sont fournis « tels quels », sans garantie d'exactitude, d'adéquation à un usage particulier, ni de disponibilité ininterrompue. Le sort des plantes dépend de nombreux facteurs hors du contrôle de l'app."],
    ["8. Responsabilité","Dans la mesure permise par la loi, PlantCare AI et ses auteurs ne sont pas responsables des pertes de récolte, dommages aux plantes ou autres préjudices résultant d'une action fondée sur un résultat d'IA sans confirmation indépendante."],
    ["9. Modifications","Ces conditions peuvent être mises à jour au fil de l'évolution de l'app. La date en haut indique la dernière version. Continuer à utiliser l'app après une mise à jour vaut acceptation des conditions mises à jour."]]},
- privacy:{title:"Politique de confidentialité",intro:"Version courte : le mode Local est entièrement privé. Les modes cloud envoient votre photo au fournisseur choisi, avec votre propre clé. Aucun compte, aucun suivi, aucune publicité.",
+ privacy:{title:"Politique de confidentialité",intro:"Version courte : le mode Local est entièrement privé. Les modes Ollama/serveur local n'envoient votre photo qu'à votre propre serveur. Les modes cloud l'envoient au fournisseur choisi, avec votre propre clé. Aucun compte, aucun suivi, aucune publicité.",
   sections:[
    ["1. Mode Local — la photo ne quitte jamais votre appareil","Le modèle local (MobileNetV2, 38 classes PlantVillage) et son moteur ONNX sont intégrés à l'app. L'analyse se fait entièrement dans votre navigateur. Votre photo, votre contexte et vos résultats ne sont envoyés nulle part en mode Local."],
    ["2. Mode Gemini — la photo va à Google","Quand vous analysez avec Gemini (ou Comparer avec Gemini), votre photo compressée et le contexte saisi sont envoyés directement de votre navigateur à l'API Gemini de Google, avec votre propre clé Google AI Studio. Le traitement de ces données par Google relève des politiques de Google ; en offre gratuite, Google peut utiliser le contenu soumis pour améliorer ses produits. PlantCare AI n'a aucun serveur intermédiaire et ne voit jamais votre photo ni votre clé."],
    ["3. Mode Groq — la photo va à Groq","Quand vous analysez avec Groq (ou Comparer avec Groq), votre photo compressée et votre contexte sont envoyés directement de votre navigateur à l'API Groq (modèle de vision Qwen3.8-27B), avec votre propre clé Groq, selon les politiques de Groq. Là aussi, aucun serveur PlantCare ne s'interpose."],
+   ["3b. Mode Ollama / serveur local — la photo va à votre propre serveur","Quand vous analysez avec Ollama ou un serveur local (LM Studio, llama.cpp…), ou Comparer avec l'un d'eux, votre photo compressée et votre contexte sont envoyés directement de votre navigateur à l'adresse de serveur saisie dans les réglages — normalement votre propre ordinateur. PlantCare n'a aucun serveur intermédiaire et ne reçoit rien. Ce que ce serveur fait des données est sous votre contrôle ; si vous pointez vers la machine de quelqu'un d'autre, ses règles s'appliquent. La clé API optionnelle du serveur local, si vous en saisissez une, reste en session uniquement comme les clés cloud. L'adresse et les noms de modèles saisis sont enregistrés sur cet appareil pour ne pas les retaper."],
    ["4. Clés API — mémoire de session uniquement","Vos clés Gemini et Groq restent uniquement dans la mémoire de cet onglet pour la session en cours. Elles ne sont jamais stockées sur un serveur, jamais écrites dans le stockage local ou les cookies, et jamais envoyées ailleurs qu'à leur propre fournisseur (Google ou Groq) lors d'une analyse ou d'un test de connexion. Fermer ou recharger l'onglet les efface. Vous pouvez aussi retirer une clé à tout moment dans les réglages."],
    ["5. Historique, profils de plantes et rappels — enregistrés sur votre appareil","Depuis la V1.2, l'historique des diagnostics, les profils de plantes, notes de soin, observations, journaux d'arrosage et rappels sont enregistrés localement dans votre navigateur (IndexedDB) sur cet appareil pour survivre aux rechargements. Rien n'est envoyé, synchronisé ni partagé. Vous pouvez supprimer tout diagnostic, profil ou rappel, ou effacer tout l'historique, à tout moment. Effacer les données de site du navigateur les supprime aussi. Les clés API ne sont jamais enregistrées — voir section 4."],
    ["5b. Rappels et notifications","Les rappels de soin fonctionnent entièrement dans l'app sur votre appareil. Les notifications du navigateur ne sont utilisées que si vous les autorisez explicitement, et seulement pour signaler un rappel à échéance. Aucun serveur push n'est impliqué."],
@@ -1508,6 +1624,8 @@ var MODEL_NAMES={"gemini-4-hydrogen":"Gemini 4 Hydrogen","gemini-helium":"Gemini
 var GROQ_MODEL="qwen/qwen3.8-27b";
 var state={lang:"en",consent:false,engine:"local",compareProvider:"gemini",
   geminiKey:"",groqKey:"",model:"gemini-4-hydrogen",
+  ollamaUrl:"http://localhost:11434",ollamaModel:"llava",
+  localServerUrl:"http://localhost:1234/v1",localServerModel:"",localServerKey:"",
   image:null,images:[],history:[],currentId:null,busy:false,qualityOkFor:null,
   swStatus:"pending",legalDoc:"terms",lastView:"diagnose"};
 function t(k,vars){
@@ -1521,14 +1639,17 @@ function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){
 var toastTimer=null;
 function toast(msg){var el=$("toast");el.textContent=msg;el.classList.add("on");
   clearTimeout(toastTimer);toastTimer=setTimeout(function(){el.classList.remove("on");},3400);}
-function providerName(p){return p==="groq"?"Groq":(p==="gemini"?"Gemini":"Local");}
-function cloudProvider(){ /* cloud provider implied by current engine, or null */
-  if(state.engine==="gemini"||state.engine==="groq")return state.engine;
+function providerName(p){return p==="groq"?"Groq":p==="gemini"?"Gemini":
+  p==="ollama"?"Ollama":p==="localserver"?t("engineLocalServer"):"Local";}
+function isLocalServerProvider(p){return p==="ollama"||p==="localserver";}
+function cloudProvider(){ /* remote provider implied by current engine, or null.
+     Name kept from V1.2; includes Ollama / local server (user's own machine). */
+  if(["gemini","groq","ollama","localserver"].indexOf(state.engine)>-1)return state.engine;
   if(state.engine==="compare")return state.compareProvider;
   return null;
 }
-function keyFor(p){return p==="groq"?state.groqKey:state.geminiKey;}
-function needsKey(){return !!cloudProvider();}
+function keyFor(p){return p==="groq"?state.groqKey:p==="gemini"?state.geminiKey:"";}
+function needsKey(){var cp=cloudProvider();return cp==="gemini"||cp==="groq";}
 
 /* ---------- language ---------- */
 function setLang(lang){
@@ -1609,20 +1730,28 @@ function updateProviderUI(){
   else if(state.engine==="gemini"){
     status=t("statusGemini",{model:MODEL_NAMES[state.model]});privacy=t("privacyGemini");}
   else if(state.engine==="groq"){status=t("statusGroq");privacy=t("privacyGroq");}
+  else if(state.engine==="ollama"){
+    status=t("statusOllama",{model:state.ollamaModel||"llava"});privacy=t("privacyOllama");}
+  else if(state.engine==="localserver"){
+    status=t("statusLocalServer",{model:state.localServerModel||"—"});privacy=t("privacyLocalServer");}
   else{status=t("statusCompare",{provider:providerName(cp)});
     privacy=t("privacyCompare",{provider:providerName(cp)});}
   $("statusEngine").textContent=status;
   $("statusPrivacy").textContent=privacy;
-  $("engineDot").classList.toggle("off",!!cp&&!keyFor(cp));
+  $("engineDot").classList.toggle("off",needsKey()&&!keyFor(cp));
   var hint=$("keyHintBox");
-  if(cp&&!keyFor(cp)){
+  if(needsKey()&&!keyFor(cp)){
     hint.classList.add("on");
     $("keyHintText").textContent=t(cp==="groq"?"keyHintGroq":"keyHintGemini");
   }else hint.classList.remove("on");
   var ps=$("progStep2");
   if(ps)ps.textContent=state.engine==="local"?t("progLocal")
     :state.engine==="compare"?t("progCompare",{provider:providerName(cp)})
-    :t(cp==="groq"?"progGroq":"progGemini");
+    :t(cp==="groq"?"progGroq":cp==="ollama"?"progOllama":
+       cp==="localserver"?"progLocalServer":"progGemini");
+  var os=$("ollamaStatusText"),ls=$("localServerStatusText");
+  if(os)os.textContent=state.ollamaUrl+" · "+(state.ollamaModel||"llava");
+  if(ls)ls.textContent=state.localServerUrl+(state.localServerModel?" · "+state.localServerModel:"");
   /* settings key status lines */
   var g=!!state.geminiKey,q=!!state.groqKey;
   $("geminiKeyStatus").classList.toggle("ok",g);
@@ -1747,14 +1876,15 @@ function classifyError(e,provider){
   var d=detail.toLowerCase();
   function out(msgKey){return {msg:t(msgKey),detail:detail};}
   if(!e)return {msg:t("errGeneric"),detail:""};
+  if(e.kind==="endpoint")return out("errEndpoint");
   if(e.kind==="timeout")return out("errTimeout");
-  if(e.kind==="network")return out("errNetwork");
+  if(e.kind==="network")return out(isLocalServerProvider(provider)?"errLocalServer":"errNetwork");
   if(e.kind==="malformed")return out("errMalformed");
   if(e.status===429||d.indexOf("quota")>-1||d.indexOf("rate limit")>-1||d.indexOf("rate_limit")>-1)
     return out(provider==="groq"?"errQuotaGroq":"errQuota");
   if(e.status===404||(d.indexOf("not found")>-1&&d.indexOf("model")>-1)||
      d.indexOf("model_not_found")>-1||d.indexOf("does not exist")>-1)
-    return out("errModel");
+    return out(isLocalServerProvider(provider)?"errLocalServerModel":"errModel");
   if(e.status===413||d.indexOf("too large")>-1||d.indexOf("payload")>-1||
      d.indexOf("request entity")>-1)
     return out("errPayload");
@@ -1968,8 +2098,8 @@ $("testGeminiKey").addEventListener("click",function(){
 });
 
 /* ---------- Groq (OpenAI-compatible, Qwen3.8-27B vision, JSON mode) ---------- */
-function groqRequest(localTop3,strict){
-  var schemaHint="\n\nReturn a JSON object with EXACTLY these keys: "+
+function diagnosisSchemaHint(strict){
+  return "\n\nReturn a JSON object with EXACTLY these keys: "+
     "isPlant (boolean), identifiedPlant (string), scientificName (string), "+
     "healthScore (integer 0-100), primaryDiagnosis (string), confidence (integer 0-100), "+
     "severity (one of healthy|low|moderate|high|critical), conditionCategory (one of disease|nutrient|environmental|pest|healthy|unknown), insufficientImage (boolean), additionalImagesRequest (string), "+
@@ -1980,6 +2110,9 @@ function groqRequest(localTop3,strict){
     "treatmentPlan (array of {step, timing, details}), prevention (array of strings), "+
     "consultAgronomist (string), followUp (string)."+
     (strict?"\nYour previous answer was not valid JSON. Reply with ONLY the JSON object, no markdown fences, no commentary.":"");
+}
+function groqRequest(localTop3,strict){
+  var schemaHint=diagnosisSchemaHint(strict);
   var payload={
     model:GROQ_MODEL,
     temperature:0.4,
@@ -2030,7 +2163,13 @@ $("testGroqKey").addEventListener("click",function(){
     .then(function(){btn.disabled=false;});
 });
 function callCloud(provider,localTop3){
-  return provider==="groq"?callGroq(localTop3):callGeminiWithFallback(localTop3);
+  if(provider==="groq")return callGroq(localTop3);
+  if(isLocalServerProvider(provider)){
+    if(window.PC12&&PC12.callLocalEngine)return PC12.callLocalEngine(provider,localTop3);
+    var e=new Error("local engine module not loaded");e.kind="network";e.provider=provider;
+    return Promise.reject(e);
+  }
+  return callGeminiWithFallback(localTop3);
 }
 </script>
 <script>
@@ -2689,18 +2828,19 @@ function updateSteps(){
 }
 function updateAnalyzeUI(){
   var btn=$("analyzeBtn"),hint=$("analyzeHint"),cp=cloudProvider();
-  var blocked=state.busy||!state.consent||!state.image||(cp&&!keyFor(cp));
+  var blocked=state.busy||!state.consent||!state.image||(needsKey()&&!keyFor(cp));
   btn.disabled=!!blocked;
   btn.querySelector("span").textContent=state.busy?t("analyzing"):t("analyze");
   var msg,action=null;
   if(!state.consent){msg=t("hintNeedConsent");action="consent";}
   else if(!state.image){msg=t("hintNeedPhoto");}
-  else if(cp&&!keyFor(cp)){
+  else if(needsKey()&&!keyFor(cp)){
     msg=t(cp==="groq"?"keyHintGroq":"keyHintGemini");action="settings";}
   else if(state.engine==="local")msg=t("hintReadyLocal");
   else if(state.engine==="compare")
     msg=t("hintReadyCompare",{provider:providerName(cp)});
-  else msg=t(cp==="groq"?"hintReadyGroq":"hintReadyGemini");
+  else msg=t(cp==="groq"?"hintReadyGroq":cp==="ollama"?"hintReadyOllama":
+    cp==="localserver"?"hintReadyLocalServer":"hintReadyGemini");
   hint.innerHTML='<span class="ic">!</span><span>'+esc(msg)+
     (action==='settings'?' <button type="button" id="hintGo">'+
       esc(t("goSettings"))+" →</button>":"")+"</span>";
@@ -2767,7 +2907,7 @@ function analyze(){
     updateAnalyzeUI();return;
   }
   var cp=cloudProvider();
-  if(cp&&!keyFor(cp)){showError({msg:t("errNoKey")});showView("settings");return;}
+  if(needsKey()&&!keyFor(cp)){showError({msg:t("errNoKey")});showView("settings");return;}
   if(!state.image){showError({msg:t("errNoPhoto")});return;}
   if(state.image.quality&&state.image.quality.issues.length&&
      state.qualityOkFor!==state.image.dataUrl.length){
@@ -2803,7 +2943,7 @@ function analyze(){
   if(cp){
     chain=chain.then(function(){
       setProgress(1);
-      if(!navigator.onLine){
+      if(!navigator.onLine&&!isLocalServerProvider(cp)){
         var offErr=new Error("offline");offErr.kind="network";throw offErr;
       }
       return callCloud(cp,localTop3);

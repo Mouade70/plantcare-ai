@@ -41,7 +41,7 @@
 |---|---|
 | 📸 **Multi-photo diagnosis (V1.2)** | Up to 4 photos of the same plant — camera, gallery, drag-and-drop or paste — with a leaf-framing guide and an image-quality gate. Local aggregates per photo; Gemini gets all, Groq up to 3. |
 | 🌿 **My plants + Plant Doctor (V1.2)** | Plant profiles with observations and watering log, contextual Plant Doctor, and editable care reminders — all saved on-device (IndexedDB). |
-| 🧠 **Three engines, your choice** | On-device **Local**, Google **Gemini** (free-tier models only), or **Groq** vision — plus a **Compare** mode that cross-checks Local against a cloud engine. |
+| 🧠 **Five engines, your choice** | On-device **Local**, **Ollama** or any **local server** (LM Studio / llama.cpp) on your own PC, Google **Gemini** (free-tier only), or **Groq** vision — plus **Compare** cross-checking Local against any of them. |
 | 🔒 **Private by default** | Local mode never uploads your photo. Cloud keys are *yours*, kept only in session memory, and sent only to the provider you chose. |
 | 📴 **Works offline** | Installable PWA with a service worker that caches the app shell **and** the local model for full offline diagnosis. |
 | 🌍 **English & French** | The whole interface — and the diagnosis itself — switches language. |
@@ -54,12 +54,33 @@
 | 🟢 **Local** | 100% on your device | ❌ None | Fast, private screening of the 14 trained crops — even offline |
 | 🔵 **Gemini** | Google AI Studio | ✅ Your free key | Full report + treatment plan for *any* plant |
 | 🟠 **Groq** | Groq Cloud (`qwen/qwen3.8-27b`) | ✅ Your Groq key | Very fast full vision report |
-| 🟣 **Compare** | Local + Gemini/Groq | ✅ Cloud key | A second opinion, with an agreement indicator |
+| 🦙 **Ollama** (V1.2.1) | Your PC (`localhost:11434`) | ❌ None | Vision model you run yourself (e.g. `llava`); photo never leaves your network |
+| 🖥 **Local server** (V1.2.1) | Your PC (LM Studio / llama.cpp, OpenAI-compatible) | ❌ Optional | Same, via `/v1/chat/completions` |
+| 🟣 **Compare** | Local + Gemini/Groq/Ollama/local server | Cloud key only for Gemini/Groq | A second opinion, with an agreement indicator |
 
 > [!TIP]
 > Not sure? Start with **Local** — it's instant and private. Switch to
 > **Compare** when the plant is outside the 14 trained crops or the result
 > looks uncertain.
+
+## 🦙 Ollama & local servers (V1.2.1)
+
+Run a vision model on your own computer and PlantCare will use it — no key,
+no cloud. In **Settings**, set the address/model and press **Test** (it lists
+the models your server reports):
+
+- **Ollama:** `ollama pull llava`, keep Ollama running, default
+  `http://localhost:11434`. From the https site, Ollama must allow this
+  origin: start it with `OLLAMA_ORIGINS=*`.
+- **LM Studio / llama.cpp:** load a vision model, start the server with CORS
+  enabled (LM Studio: Server settings → Enable CORS), default
+  `http://localhost:1234/v1`.
+
+Notes: Chrome usually allows an https page to call `http://localhost`
+(potentially trustworthy); some browsers block it — then serve PlantCare
+locally or use the bundled Local engine. On your phone, `localhost` is the
+phone itself, not your PC. The CSP allows `localhost`/`127.0.0.1` only, so
+LAN addresses (e.g. `192.168.x.x`) are blocked by design.
 
 ## 🧠 The local engine
 
@@ -83,7 +104,7 @@ assets/
 > [!WARNING]
 > **Honest limit:** the model was trained mostly on single-leaf, lab-style
 > photos. Cluttered field photos, shadows, multiple leaves or unusual cameras
-> will be less accurate. For anything outside the 14 crops, use Gemini, Groq,
+> will be less accurate. For anything outside the 14 crops, use Gemini, Groq, Ollama/local server,
 > or Compare.
 
 ## 🚀 Quick start
@@ -149,8 +170,8 @@ flowchart TD
 ```text
 plantcare-ai/
 ├── index.html              # Core app: UI, i18n (EN/FR), engines, legal pages
-├── app-v12.js              # V1.2 module: profiles, Doctor, reminders, engine manager, IndexedDB
-├── app-v12.css             # V1.2 polish within the Neo-Brutalism identity
+├── app-v12.js              # V1.2+ module: profiles, Doctor, reminders, engine manager, Ollama/local-server engines, IndexedDB
+├── app-v12.css             # V1.2 polish + V1.2.1 compact mobile density
 ├── tests/run-tests.mjs     # Dependency-free Node tests (npm test)
 ├── manifest.webmanifest    # PWA manifest (icons, theme, standalone display)
 ├── sw.js                   # Service worker: shell + local-model offline cache

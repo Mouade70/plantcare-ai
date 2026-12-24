@@ -1,4 +1,4 @@
-/* PlantCare AI V1.2 module — plant profiles, Plant Doctor, care reminders,
+/* PlantCare AI V1.2.1 module — plant profiles, Plant Doctor, care reminders,
    engine manager, IndexedDB persistence (profiles/history/reminders/meta).
    API keys are NEVER persisted: they stay in session memory only.
    Pure helpers are exported for Node tests (tests/run-tests.mjs). */
@@ -95,9 +95,73 @@
                   : "Local answer based on your saved data — uncertain by nature. Add a Gemini/Groq key in Settings for a contextual AI opinion, or ask a local agronomist when in doubt.");
     return lines.join("\n");
   }
+
+  /* ---------- local-server engines: Ollama + OpenAI-compatible (V1.2.1) ---------- */
+  function validateEndpoint(raw, fallback) {
+    /* Returns normalized base URL or null. http/https only, no credentials,
+       no query/fragment; trailing slashes stripped. */
+    var v = String(raw == null ? "" : raw).trim() || String(fallback || "");
+    if (!v) return null;
+    var u;
+    try { u = new URL(v); } catch (e) { return null; }
+    if (u.protocol !== "http:" && u.protocol !== "https:") return null;
+    if (!u.hostname || u.username || u.password) return null;
+    return (u.origin + u.pathname).replace(/\/+$/, "");
+  }
+  function endpointError(provider) {
+    var e = new Error("invalid endpoint"); e.kind = "endpoint"; e.provider = provider; return e;
+  }
+  function buildOllamaPayload(model, prompt, imagesB64) {
+    return { model: String(model || "llava"), stream: false, format: "json",
+      options: { temperature: 0.4 },
+      messages: [{ role: "user", content: String(prompt || ""),
+        images: (imagesB64 || []).slice(0, 4) }] };
+  }
+  function buildLocalServerPayload(model, prompt, imageDataUrls, useJsonFormat) {
+    var content = [{ type: "text", text: String(prompt || "") }].concat(
+      (imageDataUrls || []).slice(0, 4).map(function (u) {
+        return { type: "image_url", image_url: { url: u } }; }));
+    var payload = { model: String(model || ""), temperature: 0.4,
+      max_tokens: 4096, messages: [{ role: "user", content: content }] };
+    if (useJsonFormat) payload.response_format = { type: "json_object" };
+    return payload;
+  }
+  function ollamaText(data) {
+    if (data && data.message && typeof data.message.content === "string")
+      return data.message.content;
+    if (data && typeof data.response === "string") return data.response;
+    return "";
+  }
+  function openAiText(data) {
+    try {
+      var c = data.choices[0].message.content;
+      if (typeof c === "string") return c;
+      if (Array.isArray(c)) return c.map(function (x) { return x.text || ""; }).join("");
+    } catch (e) {}
+    return "";
+  }
+  function parseOllamaModels(data) {
+    return ((data && data.models) || []).map(function (m) { return String(m.name || m.model || ""); })
+      .filter(Boolean);
+  }
+  function parseOpenAiModels(data) {
+    return ((data && data.data) || []).map(function (m) { return String(m.id || ""); }).filter(Boolean);
+  }
+  function modelListed(models, wanted) {
+    wanted = String(wanted || "").trim().toLowerCase();
+    if (!wanted) return false;
+    return (models || []).some(function (m) {
+      m = String(m).toLowerCase();
+      return m === wanted || m.split(":")[0] === wanted.split(":")[0];
+    });
+  }
   var pure = { clamp: clamp, safeImgSrc: safeImgSrc, aggregateTop3: aggregateTop3,
     nextDue: nextDue, isDue: isDue, validateReminder: validateReminder,
-    shouldFallback: shouldFallback, categoryOf: categoryOf, doctorRuleAnswer: doctorRuleAnswer };
+    shouldFallback: shouldFallback, categoryOf: categoryOf, doctorRuleAnswer: doctorRuleAnswer,
+    validateEndpoint: validateEndpoint, buildOllamaPayload: buildOllamaPayload,
+    buildLocalServerPayload: buildLocalServerPayload, ollamaText: ollamaText,
+    openAiText: openAiText, parseOllamaModels: parseOllamaModels,
+    parseOpenAiModels: parseOpenAiModels, modelListed: modelListed };
   if (typeof module !== "undefined" && module.exports) { module.exports = pure; }
   global.PC12 = pure;
   if (typeof document === "undefined") return;
@@ -111,7 +175,7 @@
       photo: "Photo (optional)", observations: "Health observations", addObservation: "Add observation",
       observationPh: "New spots on lower leaves…", wateringLog: "Watering log", wateredNow: "Watered now",
       diagnoses: "diagnoses", noPlants: "No plant profiles yet. Add your first plant to track its health, reminders and history.",
-      doctor: "Plant Doctor", doctorSub: "Ask about a plant. Uses its profile, past diagnoses and care history. With a Gemini/Groq key it asks that engine; without one it answers locally from your saved data.",
+      doctor: "Plant Doctor", doctorSub: "Ask about a plant. Uses its profile, past diagnoses and care history. With Ollama/local server selected, or a Gemini/Groq key, it asks that engine; otherwise it answers locally from your saved data.",
       doctorPh: "Why are the lower leaves yellowing?", ask: "Ask", doctorThinking: "Thinking…",
       doctorNoPlant: "Add a plant profile first, then ask the Doctor about it.",
       reminders: "Care reminders", remindersSub: "Your schedule, your intervals — nothing is forced. Reminders show here when due; browser notifications only if you allow them.",
@@ -123,7 +187,7 @@
       dueBanner: "{n} care reminder(s) due", openPlants: "Open My plants",
       engineManager: "Engine manager", engineManagerSub: "Active engine, connection status and controlled fallback. PlantCare never switches engines silently — any fallback is explained in the result.",
       active: "Active", test: "Test", ready: "Ready", needsKey: "Needs your key", offline: "Offline",
-      fallbackToggle: "If a cloud engine fails, fall back to Local and explain why in the result",
+      fallbackToggle: "If Gemini/Groq/Ollama/local server fails, fall back to Local and explain why in the result",
       fallbackNote: "{provider} failed ({reason}), so this result comes from the Local engine instead. Your photo was not re-sent anywhere.",
       multiHint: "Add up to 4 photos of the same plant — different leaves/angles improve reliability.",
       addMore: "Add more photos", photosCount: "{n} photo(s) ready",
@@ -137,7 +201,7 @@
       reminderSaved: "Reminder saved", plantSaved: "Plant saved", plantDeleted: "Plant deleted",
       watered: "Watering logged", observationSaved: "Observation added",
       modelIntegrity: "Model integrity", integrityOk: "SHA-256 verified", integrityPending: "Verified on first load",
-      version: "Version 1.2.0" },
+      version: "Version 1.2.1" },
     fr: { plants: "Mes plantes", plantsSub: "Profils, rappels de soin et Plant Doctor — enregistrés sur cet appareil uniquement.",
       addPlant: "Ajouter une plante", editPlant: "Modifier", deletePlant: "Supprimer", save: "Enregistrer", cancel: "Annuler",
       name: "Nom de la plante", category: "Catégorie", notes: "Notes de soin", created: "Ajoutée le",
@@ -145,7 +209,7 @@
       photo: "Photo (optionnel)", observations: "Observations de santé", addObservation: "Ajouter une observation",
       observationPh: "Nouvelles taches sur les feuilles du bas…", wateringLog: "Historique d'arrosage", wateredNow: "Arrosée maintenant",
       diagnoses: "diagnostics", noPlants: "Aucun profil de plante. Ajoutez votre première plante pour suivre sa santé, ses rappels et son historique.",
-      doctor: "Plant Doctor", doctorSub: "Posez une question sur une plante. Utilise son profil, ses diagnostics passés et son historique de soin. Avec une clé Gemini/Groq, il interroge ce moteur ; sinon il répond localement depuis vos données.",
+      doctor: "Plant Doctor", doctorSub: "Posez une question sur une plante. Utilise son profil, ses diagnostics passés et son historique de soin. Avec Ollama/serveur local sélectionné, ou une clé Gemini/Groq, il interroge ce moteur ; sinon il répond localement depuis vos données.",
       doctorPh: "Pourquoi les feuilles du bas jaunissent-elles ?", ask: "Demander", doctorThinking: "Réflexion…",
       doctorNoPlant: "Ajoutez d'abord un profil de plante, puis interrogez le Doctor.",
       reminders: "Rappels de soin", remindersSub: "Votre rythme, vos intervalles — rien n'est imposé. Les rappels s'affichent ici à échéance ; notifications navigateur seulement si vous les autorisez.",
@@ -157,7 +221,7 @@
       dueBanner: "{n} rappel(s) de soin à faire", openPlants: "Ouvrir Mes plantes",
       engineManager: "Gestionnaire de moteurs", engineManagerSub: "Moteur actif, état de connexion et repli contrôlé. PlantCare ne change jamais de moteur en silence — tout repli est expliqué dans le résultat.",
       active: "Actif", test: "Tester", ready: "Prêt", needsKey: "Clé requise", offline: "Hors ligne",
-      fallbackToggle: "Si un moteur cloud échoue, basculer sur Local et expliquer pourquoi dans le résultat",
+      fallbackToggle: "Si Gemini/Groq/Ollama/serveur local échoue, basculer sur Local et expliquer pourquoi dans le résultat",
       fallbackNote: "{provider} a échoué ({reason}) : ce résultat vient donc du moteur Local. Votre photo n'a pas été renvoyée ailleurs.",
       multiHint: "Ajoutez jusqu'à 4 photos de la même plante — feuilles/angles différents = plus fiable.",
       addMore: "Ajouter des photos", photosCount: "{n} photo(s) prête(s)",
@@ -171,7 +235,7 @@
       reminderSaved: "Rappel enregistré", plantSaved: "Plante enregistrée", plantDeleted: "Plante supprimée",
       watered: "Arrosage noté", observationSaved: "Observation ajoutée",
       modelIntegrity: "Intégrité du modèle", integrityOk: "SHA-256 vérifié", integrityPending: "Vérifié au premier chargement",
-      version: "Version 1.2.0" }
+      version: "Version 1.2.1" }
   };
   function tt(k, vars) {
     var s = (L[state.lang] && L[state.lang][k]) || L.en[k] || k;
@@ -242,6 +306,8 @@
     persist("history", state.history.slice(0, 50));
     persist("meta", [{ id: "settings", consent: !!state.consent, lang: state.lang,
       engine: state.engine, compareProvider: state.compareProvider, model: state.model,
+      ollamaUrl: state.ollamaUrl, ollamaModel: state.ollamaModel,
+      localServerUrl: state.localServerUrl, localServerModel: state.localServerModel,
       fallbackEnabled: state.fallbackEnabled, remindersEnabled: state.remindersEnabled }]);
   }
   global.PC12.persistAll = persistAll;
@@ -484,8 +550,11 @@
     if (!pid || !profileById(pid)) { out.textContent = tt("doctorNoPlant"); return; }
     if (!q) { $("doctorInput").focus(); return; }
     var ctx = doctorContext(pid);
-    var provider = state.geminiKey ? "gemini" : (state.groqKey ? "groq" : null);
-    if (!provider || !navigator.onLine) {
+    var provider = (state.engine === "ollama" || state.engine === "localserver")
+      ? state.engine
+      : (state.geminiKey ? "gemini" : (state.groqKey ? "groq" : null));
+    var localProvider = provider === "ollama" || provider === "localserver";
+    if (!provider || (!navigator.onLine && !localProvider)) {
       out.textContent = doctorRuleAnswer(ctx, q, state.lang); return;
     }
     out.textContent = tt("doctorThinking");
@@ -498,7 +567,9 @@
       "Past diagnoses: " + JSON.stringify(ctx.diagnoses.slice(0, 5)) + "\n" +
       "Due reminders: " + JSON.stringify(ctx.dueReminders.map(function (r) { return r.title || r.type; })) + "\n" +
       "Question: " + q;
-    var req = provider === "gemini"
+    var req = localProvider
+      ? callLocalText(provider, prompt)
+      : provider === "gemini"
       ? fetchWithRetry("https://generativelanguage.googleapis.com/v1beta/models/" + state.model + ":generateContent",
           { method: "POST", provider: "gemini",
             headers: { "x-goog-api-key": state.geminiKey, "Content-Type": "application/json" },
@@ -529,7 +600,13 @@
         active: state.engine === "gemini" || (state.engine === "compare" && state.compareProvider === "gemini") },
       { id: "groq", name: "Groq · Qwen3.8-27B",
         status: !navigator.onLine ? tt("offline") : (state.groqKey ? tt("ready") : tt("needsKey")),
-        active: state.engine === "groq" || (state.engine === "compare" && state.compareProvider === "groq") }
+        active: state.engine === "groq" || (state.engine === "compare" && state.compareProvider === "groq") },
+      { id: "ollama", name: "Ollama · " + (state.ollamaModel || "llava"),
+        status: state.ollamaUrl,
+        active: state.engine === "ollama" || (state.engine === "compare" && state.compareProvider === "ollama") },
+      { id: "localserver", name: providerName("localserver") + " · " + (state.localServerModel || "—"),
+        status: state.localServerUrl,
+        active: state.engine === "localserver" || (state.engine === "compare" && state.compareProvider === "localserver") }
     ];
     box.innerHTML = rows.map(function (r) {
       return '<div class="engine-row"><span><strong>' + esc(r.name) + "</strong> · " + esc(r.status) +
@@ -539,11 +616,153 @@
     box.querySelectorAll("[data-etest]").forEach(function (b) {
       b.addEventListener("click", function () {
         var id = b.getAttribute("data-etest");
-        var target = id === "local" ? $("testLocalBtn") : id === "gemini" ? $("testGeminiKey") : $("testGroqKey");
+        var target = id === "local" ? $("testLocalBtn") : id === "gemini" ? $("testGeminiKey")
+          : id === "groq" ? $("testGroqKey") : id === "ollama" ? $("testOllamaBtn") : $("testLocalServerBtn");
         if (target) target.click();
       });
     });
     var fb = $("fallbackToggle"); if (fb) fb.checked = !!state.fallbackEnabled;
+  }
+
+
+  /* ---------- Ollama / local-server diagnosis + test (V1.2.1) ---------- */
+  function readLocalEngineInputs() {
+    var ou = $("ollamaUrlInput"), om = $("ollamaModelInput");
+    var lu = $("localServerUrlInput"), lm = $("localServerModelInput"), lk = $("localServerKeyInput");
+    if (ou) state.ollamaUrl = ou.value.trim() || "http://localhost:11434";
+    if (om) state.ollamaModel = om.value.trim() || "llava";
+    if (lu) state.localServerUrl = lu.value.trim() || "http://localhost:1234/v1";
+    if (lm) state.localServerModel = lm.value.trim();
+    if (lk) state.localServerKey = lk.value.trim(); /* session only, never persisted */
+  }
+  function localImages() {
+    return (state.images && state.images.length ? state.images : [state.image]).filter(Boolean);
+  }
+  function callOllama(localTop3, strict) {
+    readLocalEngineInputs();
+    var base = validateEndpoint(state.ollamaUrl, "http://localhost:11434");
+    if (!base) return Promise.reject(endpointError("ollama"));
+    var prompt = buildPrompt(localTop3) + diagnosisSchemaHint(strict);
+    var payload = buildOllamaPayload(state.ollamaModel, prompt,
+      localImages().map(function (im) { return im.base64; }));
+    return fetchOnce(base + "/api/chat",
+      { method: "POST", provider: "ollama",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload) }, 180000)
+      .then(function (data) {
+        return normalizeResult(parseDiagnosisJson(ollamaText(data))); });
+  }
+  function callLocalServer(localTop3, strict, useJsonFormat) {
+    readLocalEngineInputs();
+    var base = validateEndpoint(state.localServerUrl, "http://localhost:1234/v1");
+    if (!base) return Promise.reject(endpointError("localserver"));
+    if (!state.localServerModel) {
+      var e = new Error("no model"); e.kind = "endpoint"; e.provider = "localserver";
+      return Promise.reject(e);
+    }
+    var prompt = buildPrompt(localTop3) + diagnosisSchemaHint(strict);
+    var payload = buildLocalServerPayload(state.localServerModel, prompt,
+      localImages().map(function (im) { return im.dataUrl; }), useJsonFormat);
+    var headers = { "Content-Type": "application/json" };
+    if (state.localServerKey) headers.Authorization = "Bearer " + state.localServerKey;
+    return fetchOnce(base + "/chat/completions",
+      { method: "POST", provider: "localserver", headers: headers,
+        body: JSON.stringify(payload) }, 180000)
+      .then(function (data) {
+        return normalizeResult(parseDiagnosisJson(openAiText(data))); });
+  }
+  function callLocalEngine(provider, localTop3) {
+    function once(strict) {
+      return provider === "ollama" ? callOllama(localTop3, strict)
+        : callLocalServer(localTop3, strict, true).catch(function (e) {
+            /* some llama.cpp builds reject response_format → retry without */
+            if (!strict && e && e.status === 400) return callLocalServer(localTop3, strict, false);
+            throw e;
+          });
+    }
+    return once(false).catch(function (e) {
+      if (e && e.kind === "malformed") return once(true);
+      throw e;
+    }).then(function (result) {
+      return { result: result, provider: provider, fallbackFrom: null,
+        model: provider === "ollama" ? state.ollamaModel : state.localServerModel };
+    });
+  }
+  global.PC12.callLocalEngine = callLocalEngine;
+  function callLocalText(provider, prompt) {
+    readLocalEngineInputs();
+    if (provider === "ollama") {
+      var base = validateEndpoint(state.ollamaUrl, "http://localhost:11434");
+      if (!base) return Promise.reject(endpointError("ollama"));
+      return fetchOnce(base + "/api/chat",
+        { method: "POST", provider: "ollama",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ model: state.ollamaModel || "llava", stream: false,
+            messages: [{ role: "user", content: prompt }] }) }, 120000)
+        .then(ollamaText);
+    }
+    var lbase = validateEndpoint(state.localServerUrl, "http://localhost:1234/v1");
+    if (!lbase || !state.localServerModel) return Promise.reject(endpointError("localserver"));
+    var headers = { "Content-Type": "application/json" };
+    if (state.localServerKey) headers.Authorization = "Bearer " + state.localServerKey;
+    return fetchOnce(lbase + "/chat/completions",
+      { method: "POST", provider: "localserver", headers: headers,
+        body: JSON.stringify({ model: state.localServerModel, temperature: 0.4,
+          max_tokens: 2048, messages: [{ role: "user", content: prompt }] }) }, 120000)
+      .then(openAiText);
+  }
+  function fillModelList(listId, models) {
+    var dl = $(listId); if (!dl) return;
+    dl.innerHTML = models.map(function (m) {
+      return '<option value="' + esc(m) + '"></option>'; }).join("");
+  }
+  function testLocalEngine(provider) {
+    readLocalEngineInputs(); persistAll(); updateProviderUI(); renderEngineManager();
+    var isOllama = provider === "ollama";
+    var base = validateEndpoint(isOllama ? state.ollamaUrl : state.localServerUrl,
+      isOllama ? "http://localhost:11434" : "http://localhost:1234/v1");
+    var alertId = isOllama ? "ollamaAlert" : "localServerAlert";
+    var btn = $(isOllama ? "testOllamaBtn" : "testLocalServerBtn");
+    if (!base) { showAlert(alertId, t("errEndpoint"), false); return; }
+    if (btn) btn.disabled = true;
+    hideAlert(alertId);
+    var headers = {};
+    if (!isOllama && state.localServerKey)
+      headers.Authorization = "Bearer " + state.localServerKey;
+    fetchOnce(base + (isOllama ? "/api/tags" : "/models"),
+      { method: "GET", provider: provider, headers: headers }, 15000)
+      .then(function (data) {
+        var models = isOllama ? parseOllamaModels(data) : parseOpenAiModels(data);
+        fillModelList(isOllama ? "ollamaModelList" : "localServerModelList", models);
+        var wanted = isOllama ? state.ollamaModel : state.localServerModel;
+        if (!models.length) showAlert(alertId, t("localServerNoModels"), false);
+        else if (wanted && !modelListed(models, wanted))
+          showAlert(alertId, t("localServerModelMissing",
+            { model: wanted, models: models.join(", ") }), false);
+        else {
+          showAlert(alertId, t("localServerTestOk", { models: models.join(", ") }), true,
+            providerName(provider));
+          toast(t("testOk"));
+        }
+      })
+      .catch(function (e) {
+        var c = classifyError(e, provider);
+        showAlert(alertId, c.msg, false, t("errTitle"), c.detail);
+      })
+      .then(function () { if (btn) btn.disabled = false; });
+  }
+  function wireLocalEngines() {
+    ["ollamaUrlInput", "ollamaModelInput", "localServerUrlInput",
+     "localServerModelInput", "localServerKeyInput"].forEach(function (id) {
+      var el = $(id); if (!el) return;
+      el.addEventListener("change", function () {
+        readLocalEngineInputs(); persistAll(); updateProviderUI();
+        renderEngineManager(); updateAnalyzeUI();
+      });
+    });
+    var ob = $("testOllamaBtn"), lb = $("testLocalServerBtn");
+    if (ob) ob.addEventListener("click", function () { testLocalEngine("ollama"); });
+    if (lb) lb.addEventListener("click", function () { testLocalEngine("localserver"); });
   }
 
   function renderAllV12() { renderPlants(); renderReminders(); renderEngineManager(); }
@@ -551,7 +770,7 @@
 
   /* ---------- wiring & hooks into core ---------- */
   function init() {
-    wireProfileForm(); wireReminders();
+    wireProfileForm(); wireReminders(); wireLocalEngines();
     $("doctorAsk").addEventListener("click", askDoctor);
     $("doctorInput").addEventListener("keydown", function (e) { if (e.key === "Enter") askDoctor(); });
     $("fallbackToggle").addEventListener("change", function (e) {
@@ -606,6 +825,14 @@
             state.model = meta.model;
             document.querySelectorAll('input[name="model"]').forEach(function (r) { r.checked = r.value === meta.model; });
           }
+          if (meta.ollamaUrl) state.ollamaUrl = meta.ollamaUrl;
+          if (meta.ollamaModel) state.ollamaModel = meta.ollamaModel;
+          if (meta.localServerUrl) state.localServerUrl = meta.localServerUrl;
+          if (meta.localServerModel) state.localServerModel = meta.localServerModel;
+          if ($("ollamaUrlInput")) $("ollamaUrlInput").value = state.ollamaUrl;
+          if ($("ollamaModelInput")) $("ollamaModelInput").value = state.ollamaModel;
+          if ($("localServerUrlInput")) $("localServerUrlInput").value = state.localServerUrl;
+          if ($("localServerModelInput")) $("localServerModelInput").value = state.localServerModel;
           if (meta.lang && meta.lang !== state.lang) setLang(meta.lang);
         }
         updateProviderUI(); updateAnalyzeUI(); renderHistory(); renderAllV12(); checkDue(false);

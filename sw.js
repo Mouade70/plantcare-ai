@@ -1,7 +1,7 @@
-/* PlantCare AI service worker — V1.2 (offline mode 2.0).
+/* PlantCare AI service worker — V1.2.1 (offline mode 2.0).
    Shell + bundled local model/runtime are cached for offline Local mode.
    Activation deletes ONLY old plantcare-* caches, never unrelated caches. */
-var SHELL_CACHE = "plantcare-shell-v6";
+var SHELL_CACHE = "plantcare-shell-v7";
 var MODEL_CACHE = "plantcare-local-model-v3";
 var SHELL = ["./", "./index.html", "./app-v12.js", "./app-v12.css",
   "./manifest.webmanifest", "./icon.svg",
