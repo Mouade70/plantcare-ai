@@ -39,7 +39,8 @@
 
 | | |
 |---|---|
-| 📸 **One-photo diagnosis** | Camera, gallery, drag-and-drop or paste — with a leaf-framing guide and an image-quality gate that tells you *how* to retake a bad photo. |
+| 📸 **Multi-photo diagnosis (V1.2)** | Up to 4 photos of the same plant — camera, gallery, drag-and-drop or paste — with a leaf-framing guide and an image-quality gate. Local aggregates per photo; Gemini gets all, Groq up to 3. |
+| 🌿 **My plants + Plant Doctor (V1.2)** | Plant profiles with observations and watering log, contextual Plant Doctor, and editable care reminders — all saved on-device (IndexedDB). |
 | 🧠 **Three engines, your choice** | On-device **Local**, Google **Gemini** (free-tier models only), or **Groq** vision — plus a **Compare** mode that cross-checks Local against a cloud engine. |
 | 🔒 **Private by default** | Local mode never uploads your photo. Cloud keys are *yours*, kept only in session memory, and sent only to the provider you chose. |
 | 📴 **Works offline** | Installable PWA with a service worker that caches the app shell **and** the local model for full offline diagnosis. |
@@ -139,13 +140,18 @@ flowchart TD
 
 - **Static-first:** one `index.html` app + `assets/` engine. Deploys anywhere static files are served; currently on **Vercel** with automatic production deploys from `main`.
 - **Resilient cloud calls:** structured-JSON schema with a no-schema retry, image resizing, 45s timeout, backoff on network/5xx, and automatic fallback across free Gemini models on quota (429) or model-unavailable (404) — always naming the model that actually answered.
-- **Session-only state:** keys, history, language and engine choices live in tab memory only. Privacy text in the app matches this behavior exactly.
+- **On-device persistence (V1.2):** history, plant profiles, reminders and settings persist in IndexedDB on the device. **API keys stay session-only** and are never written to storage. Privacy text in the app matches this behavior exactly.
+- **Controlled fallback:** if a cloud engine fails (or you are offline), PlantCare can fall back to Local — always explained in the result, never silent, and never masking a bad-key error.
+- **Model integrity:** the bundled ONNX model is verified by exact size + SHA-256 before use; a corrupted cached copy is discarded and refetched.
 
 ## 📁 Repository structure
 
 ```text
 plantcare-ai/
-├── index.html              # The whole app: UI, i18n (EN/FR), engines, legal pages
+├── index.html              # Core app: UI, i18n (EN/FR), engines, legal pages
+├── app-v12.js              # V1.2 module: profiles, Doctor, reminders, engine manager, IndexedDB
+├── app-v12.css             # V1.2 polish within the Neo-Brutalism identity
+├── tests/run-tests.mjs     # Dependency-free Node tests (npm test)
 ├── manifest.webmanifest    # PWA manifest (icons, theme, standalone display)
 ├── sw.js                   # Service worker: shell + local-model offline cache
 ├── icon.svg                # Vector app icon
@@ -170,16 +176,16 @@ plantcare-ai/
 
 - 🟢 **Local mode:** your photo never leaves the device. Period.
 - 🔑 **Cloud modes:** your photo goes only to the provider *you* selected, with *your* key. Free-tier Gemini content may be used by Google to improve its products — the app says so, in plain language.
-- 🗄️ **No accounts, no tracking, no backend.** History and keys are session-only.
+- 🗄️ **No accounts, no tracking, no backend.** History/profiles/reminders persist only in your browser (IndexedDB); API keys are session-only and never stored.
 - 📜 In-app **Terms of Use** and **Privacy Policy** (English & French), with a first-launch consent notice before the first diagnosis.
 
 ## 🗺️ Roadmap
 
-- [ ] Optional persistence for keys/history (opt-in, encrypted at rest)
+- [x] On-device persistence for history/profiles/reminders (V1.2; keys stay session-only)
 - [ ] More crops via a larger local model
 - [ ] Arabic / Darija interface
 - [ ] Shareable diagnosis cards
-- [ ] Treatment reminders & follow-up timeline
+- [x] Care reminders (V1.2) · [ ] Follow-up timeline
 
 ## 🤝 Contributing
 

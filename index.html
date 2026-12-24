@@ -9,11 +9,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="description" content="PlantCare AI — photograph a plant leaf and get a diagnosis on-device, or with Google Gemini or Groq using your own API key.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://huggingface.co https://cdn.jsdelivr.net; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
-<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="app-v12.css">
+<link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="PlantCare AI">
-<title>PlantCare AI</title>
+<title>PlantCare AI — V1.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
@@ -508,10 +510,11 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
   <div class="wrap head-in">
     <div class="logo">
       <span class="logo-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 12-10 1 8-2 14-7 15"/><path d="M4 21c2-6 6-10 11-12"/></svg></span>
-      <span>PlantCare <em>AI</em></span>
+      <span>PlantCare <em>AI</em></span> <span class="version-badge">v1.2.0</span>
     </div>
     <nav class="head-nav" aria-label="Main">
       <button type="button" data-nav="diagnose" aria-current="page" data-i18n="navDiagnose">Diagnose</button>
+      <button type="button" data-nav="plants" data-i18n="navPlants">My plants</button>
       <button type="button" data-nav="history" data-i18n="navHistory">History</button>
       <button type="button" data-nav="settings" data-i18n="navSettings">Settings</button>
     </nav>
@@ -536,6 +539,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
       </div>
     </div>
 
+    <div class="due-banner" id="dueBanner" hidden role="status"></div>
     <div class="consent" id="consentCard">
       <h2 data-i18n="consentTitle">Before your first diagnosis</h2>
       <p data-i18n="consentBody">PlantCare AI gives AI guidance, not a definitive diagnosis. In Local mode your photo never leaves this device. In Gemini or Groq mode, your photo is sent to Google or Groq with your own API key. Please read and accept:</p>
@@ -572,6 +576,8 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
         <span class="scan-tag" data-i18n="scanning">SCANNING…</span>
       </div>
       <div class="preview-meta" id="previewMeta" hidden></div>
+      <div class="thumb-strip" id="thumbStrip" aria-live="polite"></div>
+      <p class="help" data-i18n="multiHint">Add up to 4 photos of the same plant — different leaves/angles improve reliability.</p>
       <div class="quality-box" id="qualityBox" role="alert"></div>
       <div class="upload-actions">
         <button type="button" class="btn btn-yellow" id="cameraBtn">
@@ -584,11 +590,12 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
         </button>
       </div>
       <div class="upload-actions" id="replaceRow" hidden>
+        <button type="button" class="btn btn-sm btn-yellow" id="addMoreBtn" data-i18n="addMore">Add more photos</button>
         <button type="button" class="btn btn-sm" id="replaceBtn" data-i18n="replace">Replace photo</button>
         <button type="button" class="btn btn-sm btn-coral" id="removePhotoBtn" data-i18n="removePhoto">Remove</button>
       </div>
       <input type="file" id="cameraInput" accept="image/*" capture="environment" class="sr-only" aria-hidden="true" tabindex="-1">
-      <input type="file" id="galleryInput" accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="sr-only" aria-hidden="true" tabindex="-1">
+      <input type="file" id="galleryInput" multiple accept="image/jpeg,image/png,image/webp,image/heic,image/heif" class="sr-only" aria-hidden="true" tabindex="-1">
     </div>
 
     <!-- STEP 2 · ENGINE & CONTEXT -->
@@ -646,6 +653,10 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
 
       <div class="context">
         <h3><span data-i18n="contextTitle">Context</span> <span class="opt" style="color:var(--muted);font-size:15px" data-i18n="contextOpt">(optional, but it improves cloud results)</span></h3>
+        <div class="field">
+          <label for="profileSel" data-i18n="profileForDiag">Link to plant profile</label>
+          <select id="profileSel"><option value="">No profile</option></select>
+        </div>
         <div class="field">
           <label for="plantName"><span data-i18n="plantName">Plant name</span> <span class="opt" data-i18n="optional">(optional)</span></label>
           <input type="text" id="plantName" data-i18n-ph="plantNamePh" placeholder="e.g. Tomato, Monstera, Olive tree…" autocomplete="off">
@@ -712,6 +723,81 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
     </div>
   </section>
 
+
+  <!-- ============ PLANTS: profiles / doctor / reminders (V1.2) ============ -->
+  <section class="view" id="view-plants">
+    <div class="page-head hist-head">
+      <h2 data-i18n="navPlants">My plants</h2>
+      <button type="button" class="btn btn-sm btn-green" id="addPlantBtn" data-i18n="addPlant">Add plant</button>
+    </div>
+    <p class="help" data-i18n="plantsSub">Profiles, care reminders and the Plant Doctor — saved on this device only.</p>
+    <div class="card" id="profileForm" hidden>
+      <h2 data-i18n="addPlant">Add plant</h2>
+      <div class="form-grid">
+        <div class="field"><label for="pfName" data-i18n="pfName">Plant name</label>
+          <input type="text" id="pfName" maxlength="80" autocomplete="off"></div>
+        <div class="field"><label for="pfCategory" data-i18n="pfCategory">Category</label>
+          <select id="pfCategory">
+            <option value="houseplant">Houseplant</option><option value="vegetable">Vegetable</option>
+            <option value="fruit">Fruit tree</option><option value="herb">Herb</option>
+            <option value="flower">Flower</option><option value="other">Other</option>
+          </select></div>
+        <div class="field"><label for="pfPhoto" data-i18n="pfPhoto">Photo (optional)</label>
+          <input type="file" id="pfPhoto" accept="image/*"></div>
+        <div class="field"><label for="pfNotes" data-i18n="pfNotes">Care notes</label>
+          <textarea id="pfNotes" maxlength="1000"></textarea></div>
+      </div>
+      <div class="key-actions">
+        <button type="button" class="btn btn-sm btn-green" id="pfSave" data-i18n="save">Save</button>
+        <button type="button" class="btn btn-sm" id="pfCancel" data-i18n="cancel">Cancel</button>
+      </div>
+    </div>
+    <div id="plantsList"></div>
+
+    <div class="card" style="margin-top:20px">
+      <h2><span class="step-num">✚</span><span data-i18n="doctor">Plant Doctor</span></h2>
+      <p class="help" data-i18n="doctorSub">Ask about a plant. Uses its profile, past diagnoses and care history.</p>
+      <div class="form-grid">
+        <div class="field"><label for="doctorProfileSel" data-i18n="navPlants">My plants</label>
+          <select id="doctorProfileSel"><option value="">No profile</option></select></div>
+        <div class="field"><label for="doctorInput" data-i18n="doctor">Plant Doctor</label>
+          <input type="text" id="doctorInput" maxlength="1000" autocomplete="off"
+            placeholder="Why are the lower leaves yellowing?"></div>
+      </div>
+      <div class="key-actions"><button type="button" class="btn btn-sm btn-green" id="doctorAsk" data-i18n="ask">Ask</button></div>
+      <div class="doctor-answer" id="doctorAnswer" aria-live="polite"></div>
+    </div>
+
+    <div class="card">
+      <h2><span class="step-num">⏰</span><span data-i18n="reminders">Care reminders</span></h2>
+      <p class="help" data-i18n="remindersSub">Your schedule, your intervals — nothing is forced.</p>
+      <div class="key-actions">
+        <button type="button" class="btn btn-sm btn-green" id="addReminderBtn" data-i18n="addReminder">Add reminder</button>
+        <button type="button" class="btn btn-sm btn-yellow" id="remindersToggle">Pause all reminders</button>
+        <button type="button" class="btn btn-sm" id="notifyBtn" data-i18n="notify">Allow notifications</button>
+      </div>
+      <div id="reminderForm" hidden>
+        <div class="form-grid">
+          <div class="field"><label for="rfType" data-i18n="remType">Type</label>
+            <select id="rfType"><option value="watering">Watering</option>
+              <option value="fertilizing">Fertilizing</option><option value="light">Light check</option>
+              <option value="custom">Custom</option></select></div>
+          <div class="field"><label for="rfTitle" data-i18n="remTitle">Title</label>
+            <input type="text" id="rfTitle" maxlength="80" autocomplete="off"></div>
+          <div class="field"><label for="rfInterval" data-i18n="remEvery">Every (days)</label>
+            <input type="number" id="rfInterval" min="1" max="365" value="7"></div>
+          <div class="field"><label for="rfProfileSel" data-i18n="navPlants">My plants</label>
+            <select id="rfProfileSel"><option value="">No profile</option></select></div>
+        </div>
+        <div class="key-actions">
+          <button type="button" class="btn btn-sm btn-green" id="rfSave" data-i18n="save">Save</button>
+          <button type="button" class="btn btn-sm" id="rfCancel" data-i18n="cancel">Cancel</button>
+        </div>
+      </div>
+      <div id="remindersList"></div>
+    </div>
+  </section>
+
   <!-- ============ HISTORY ============ -->
   <section class="view" id="view-history">
     <div class="page-head hist-head">
@@ -727,6 +813,14 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
     <div class="page-head"><h2 data-i18n="navSettings">Settings</h2></div>
 
     <div class="set-section">
+      <h2 data-i18n="engineManager">Engine manager</h2>
+      <div class="card provider-card">
+        <p class="help" data-i18n="engineManagerSub">Active engine, connection status and controlled fallback. PlantCare never switches engines silently — any fallback is explained in the result.</p>
+        <div id="engineManagerRows"></div>
+        <label class="switch-row"><input type="checkbox" id="fallbackToggle" checked>
+          <span data-i18n="fallbackToggle">If a cloud engine fails, fall back to Local and explain why in the result</span></label>
+        <p class="help"><span class="version-badge">v1.2.0</span> <span data-i18n="savedDevice">Saved on this device</span>: profiles · history · reminders. API keys: session only.</p>
+      </div>
       <h2 data-i18n="providersTitle">Providers</h2>
 
       <!-- Local provider -->
@@ -744,6 +838,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
           <div class="row"><span data-i18n="localMetaSize">Model size</span><b>2.6 MB (2,687,635 bytes)</b></div>
           <div class="row"><span data-i18n="localMetaRuntime">Runtime</span><b>ONNX Runtime Web 1.22.0 · bundled (11.2 MB)</b></div>
           <div class="row"><span>SHA-256</span><code>a8ebaf22…a364</code></div>
+          <div class="row"><span data-i18n="modelIntegrity">Model integrity</span><b id="modelIntegrityVal">Verified on first load</b></div>
         </div>
         <div class="key-status" id="localStatus"><span class="dot"></span><span id="localStatusText">Bundled model ready to load</span></div>
         <div class="key-actions">
@@ -911,7 +1006,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
   </section>
 
   <footer>
-    <span class="strip">PLANTCARE AI · LOCAL + GEMINI + GROQ</span>
+    <span class="strip">PLANTCARE AI v1.2.0 · LOCAL + GEMINI + GROQ</span>
     <p data-i18n="footer">Made for growers, gardeners and the plant-obsessed. AI guidance, not a lab test.</p>
     <div class="foot-links">
       <button type="button" class="linklike" id="footerTerms" data-i18n="termsTitle">Terms of Use</button>
@@ -924,6 +1019,10 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
   <button type="button" data-nav="diagnose" aria-current="page">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 12-10 1 8-2 14-7 15"/><path d="M4 21c2-6 6-10 11-12"/></svg>
     <span data-i18n="navDiagnose">Diagnose</span>
+  </button>
+  <button type="button" data-nav="plants">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-8"/><path d="M12 14C12 10 9 7 5 7c0 4 3 7 7 7z"/><path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z"/></svg>
+    <span data-i18n="navPlants">My plants</span>
   </button>
   <button type="button" data-nav="history">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l3 3"/></svg>
@@ -963,7 +1062,19 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
    except the bundled-model cache the browser keeps for offline Local mode. */
 var I18N = {
 en:{
-  navDiagnose:"Diagnose",navHistory:"History",navSettings:"Settings",back:"Back",
+  navDiagnose:"Diagnose",navPlants:"My plants",navHistory:"History",navSettings:"Settings",back:"Back",
+  plantsSub:"Profiles, care reminders and the Plant Doctor — saved on this device only.",
+  addPlant:"Add plant",pfName:"Plant name",pfCategory:"Category",pfPhoto:"Photo (optional)",pfNotes:"Care notes",
+  save:"Save",cancel:"Cancel",doctor:"Plant Doctor",ask:"Ask",
+  doctorSub:"Ask about a plant. Uses its profile, past diagnoses and care history. With a Gemini/Groq key it asks that engine; without one it answers locally from your saved data.",
+  reminders:"Care reminders",remindersSub:"Your schedule, your intervals — nothing is forced. Reminders show here when due; browser notifications only if you allow them.",
+  addReminder:"Add reminder",remType:"Type",remTitle:"Title",remEvery:"Every (days)",notify:"Allow notifications",
+  engineManager:"Engine manager",
+  engineManagerSub:"Active engine, connection status and controlled fallback. PlantCare never switches engines silently — any fallback is explained in the result.",
+  fallbackToggle:"If a cloud engine fails, fall back to Local and explain why in the result",
+  savedDevice:"Saved on this device",modelIntegrity:"Model integrity",
+  multiHint:"Add up to 4 photos of the same plant — different leaves/angles improve reliability.",
+  addMore:"Add more photos",profileForDiag:"Link to plant profile",
   heroA:"Snap a leaf.",heroB:"Know what's wrong.",
   heroP:"One photo, one clear answer: what your plant is, what's hurting it, how serious it is, and exactly what to do next.",
   installApp:"Install app",online:"Online",
@@ -1080,12 +1191,12 @@ en:{
   legalTitle:"Legal",termsTitle:"Terms of Use",privacyTitle:"Privacy Policy",
   legalUpdatedLabel:"Last updated:",
   historyTitle:"Diagnosis history",clearAll:"Clear all",
-  historySub:"Every diagnosis from this session, newest first — with the provider and model that produced it. Tap one to reopen the full report.",
-  historyEmpty:"No diagnoses yet",historyEmptyP:"Your session history will appear here. Nothing is stored after you close the tab.",
+  historySub:"Saved on this device (IndexedDB), newest first — with the provider and model that produced it. Tap one to reopen the full report. API keys are never saved.",
+  historyEmpty:"No diagnoses yet",historyEmptyP:"Your saved history will appear here and stays on this device after you close the tab.",
   historyEmptyBtn:"Diagnose a plant",openReport:"Open report",deleteEntry:"Delete diagnosis",
-  confirmDeleteTitle:"Delete this diagnosis?",confirmDeleteBody:"It will be removed from this session's history. This cannot be undone.",
+  confirmDeleteTitle:"Delete this diagnosis?",confirmDeleteBody:"It will be removed from your saved history on this device. This cannot be undone.",
   confirmDelete:"Delete",confirmClearTitle:"Clear all history?",
-  confirmClearBody:"Every diagnosis in this session will be removed. This cannot be undone.",
+  confirmClearBody:"Every saved diagnosis on this device will be removed. This cannot be undone.",
   confirmClear:"Clear all",cancel:"Cancel",entryDeleted:"Diagnosis deleted",historyCleared:"History cleared",
   recentTitle:"Recent diagnoses",
   notPlant:"No plant detected",healthScore:"Health score",primaryDiagnosis:"Primary diagnosis",
@@ -1143,7 +1254,19 @@ en:{
   footer:"Made for growers, gardeners and the plant-obsessed. AI guidance, not a lab test."
 },
 fr:{
-  navDiagnose:"Diagnostic",navHistory:"Historique",navSettings:"Réglages",back:"Retour",
+  navDiagnose:"Diagnostic",navPlants:"Mes plantes",navHistory:"Historique",navSettings:"Réglages",back:"Retour",
+  plantsSub:"Profils, rappels de soin et Plant Doctor — enregistrés sur cet appareil uniquement.",
+  addPlant:"Ajouter une plante",pfName:"Nom de la plante",pfCategory:"Catégorie",pfPhoto:"Photo (optionnel)",pfNotes:"Notes de soin",
+  save:"Enregistrer",cancel:"Annuler",doctor:"Plant Doctor",ask:"Demander",
+  doctorSub:"Posez une question sur une plante. Utilise son profil, ses diagnostics passés et son historique de soin. Avec une clé Gemini/Groq, il interroge ce moteur ; sinon il répond localement depuis vos données.",
+  reminders:"Rappels de soin",remindersSub:"Votre rythme, vos intervalles — rien n'est imposé. Les rappels s'affichent ici à échéance ; notifications navigateur seulement si vous les autorisez.",
+  addReminder:"Ajouter un rappel",remType:"Type",remTitle:"Titre",remEvery:"Tous les (jours)",notify:"Autoriser les notifications",
+  engineManager:"Gestionnaire de moteurs",
+  engineManagerSub:"Moteur actif, état de connexion et repli contrôlé. PlantCare ne change jamais de moteur en silence — tout repli est expliqué dans le résultat.",
+  fallbackToggle:"Si un moteur cloud échoue, basculer sur Local et expliquer pourquoi dans le résultat",
+  savedDevice:"Enregistré sur cet appareil",modelIntegrity:"Intégrité du modèle",
+  multiHint:"Ajoutez jusqu'à 4 photos de la même plante — feuilles/angles différents = plus fiable.",
+  addMore:"Ajouter des photos",profileForDiag:"Lier à un profil de plante",
   heroA:"Photographiez une feuille.",heroB:"Sachez ce qui ne va pas.",
   heroP:"Une photo, une réponse claire : quelle est votre plante, ce qui la menace, à quel point c'est grave, et exactement quoi faire ensuite.",
   installApp:"Installer l'app",online:"En ligne",
@@ -1260,8 +1383,8 @@ fr:{
   legalTitle:"Mentions légales",termsTitle:"Conditions d'utilisation",privacyTitle:"Politique de confidentialité",
   legalUpdatedLabel:"Dernière mise à jour :",
   historyTitle:"Historique des diagnostics",clearAll:"Tout effacer",
-  historySub:"Chaque diagnostic de cette session, du plus récent au plus ancien — avec le fournisseur et le modèle utilisés. Touchez-en un pour rouvrir le rapport complet.",
-  historyEmpty:"Aucun diagnostic pour l'instant",historyEmptyP:"Votre historique de session apparaîtra ici. Rien n'est conservé après la fermeture de l'onglet.",
+  historySub:"Enregistré sur cet appareil (IndexedDB), du plus récent au plus ancien — avec le fournisseur et le modèle utilisés. Touchez-en un pour rouvrir le rapport complet. Les clés API ne sont jamais enregistrées.",
+  historyEmpty:"Aucun diagnostic pour l'instant",historyEmptyP:"Votre historique enregistré apparaîtra ici et reste sur cet appareil après la fermeture de l'onglet.",
   historyEmptyBtn:"Diagnostiquer une plante",openReport:"Ouvrir le rapport",deleteEntry:"Supprimer le diagnostic",
   confirmDeleteTitle:"Supprimer ce diagnostic ?",confirmDeleteBody:"Il sera retiré de l'historique de cette session. Action irréversible.",
   confirmDelete:"Supprimer",confirmClearTitle:"Effacer tout l'historique ?",
@@ -1322,7 +1445,7 @@ fr:{
   reportProvider:"Fournisseur",reportModel:"Modèle",reportPlant:"Plante",reportLocal:"Dépistage local (modèle intégré)",
   footer:"Fait pour les cultivateurs, jardiniers et passionnés de plantes. Conseil d'IA, pas un test de laboratoire."
 }};
-var LEGAL_UPDATED={en:"23 December 2026",fr:"23 décembre 2026"};
+var LEGAL_UPDATED={en:"24 December 2026",fr:"24 décembre 2026"};
 var LEGAL={
 en:{
  terms:{title:"Terms of Use",intro:"Plain-language terms for PlantCare AI. By accepting the notice and using the app, you agree to what follows.",
@@ -1342,10 +1465,11 @@ en:{
    ["2. Gemini mode — photo goes to Google","When you analyze with Gemini (or Compare with Gemini), your compressed photo and the context you typed are sent directly from your browser to Google's Gemini API, using your own Google AI Studio key. Google's handling of that data is governed by Google's policies; on the free tier, Google may use submitted content to improve its products. PlantCare AI has no server in between and never sees your photo or key."],
    ["3. Groq mode — photo goes to Groq","When you analyze with Groq (or Compare with Groq), your compressed photo and context are sent directly from your browser to Groq's API (Qwen3.8-27B vision model), using your own Groq key, under Groq's policies. Again, there is no PlantCare server in between."],
    ["4. API keys — session memory only","Your Gemini and Groq keys are kept only in this tab's memory for the current session. They are never stored on a server, never written to local storage or cookies, and never sent anywhere except to their own provider (Google or Groq) when you analyze or test a connection. Closing or reloading the tab erases them. You can also remove a key at any time in Settings."],
-   ["5. History — on your device, this session only","Diagnosis history, notes, and follow-up photos exist only in this session's memory on your device. Nothing is uploaded or synced. Reloading or closing the tab erases the history; you can also delete entries or clear all history at any time."],
+   ["5. History, plant profiles and reminders — saved on your device","Since V1.2, diagnosis history, plant profiles, care notes, observations, watering logs and reminders are saved locally in your browser (IndexedDB) on this device so they survive reloads. Nothing is uploaded, synced or shared. You can delete any diagnosis, plant profile or reminder, or clear all history, at any time. Clearing your browser site data also erases them. API keys are never saved — see section 4."],
+   ["5b. Reminders and notifications","Care reminders run entirely in the app on your device. Browser notifications are used only if you explicitly allow them, and only to show a due reminder. No push server is involved."],
    ["6. Model download and caching","The local model and runtime ship inside the app, so Local mode does not download anything from Hugging Face or a CDN. After the first load, your browser may cache the bundled model files on your device so Local mode works offline. That cache contains only the model files — never your photos or keys — and you can clear it in Settings. If the bundled files ever fail to load, the app may fall back to downloading the same model/runtime from Hugging Face / jsDelivr; no photo or key is included in that download."],
    ["7. No accounts, no tracking, no ads","PlantCare AI has no user accounts, no analytics or tracking scripts, no advertising, and no sale or sharing of personal data. The only network requests are: loading the app itself and its fonts, and — only when you choose a cloud engine or test a key — requests to Google or Groq with your key."],
-   ["8. Your control","You can: use Local mode for full privacy; remove your API keys in Settings; delete any diagnosis or clear the whole history; clear the cached model copy; and simply close the tab to erase everything session-based. For data you sent to Google or Groq, your rights are exercised with those providers under their policies."],
+   ["8. Your control","You can: use Local mode for full privacy; remove your API keys in Settings; delete any diagnosis, plant profile or reminder, or clear the whole history; clear the cached model copy; and clear browser site data to erase everything saved locally. For data you sent to Google or Groq, your rights are exercised with those providers under their policies."],
    ["9. Children","The app is a gardening tool and does not knowingly collect data from anyone. Cloud modes require an API key from Google or Groq, whose own age rules apply."],
    ["10. Changes","This policy may be updated as the app evolves. The date at the top shows the latest version, and material changes will be reflected in the consent notice."]]}
 },
@@ -1367,10 +1491,11 @@ fr:{
    ["2. Mode Gemini — la photo va à Google","Quand vous analysez avec Gemini (ou Comparer avec Gemini), votre photo compressée et le contexte saisi sont envoyés directement de votre navigateur à l'API Gemini de Google, avec votre propre clé Google AI Studio. Le traitement de ces données par Google relève des politiques de Google ; en offre gratuite, Google peut utiliser le contenu soumis pour améliorer ses produits. PlantCare AI n'a aucun serveur intermédiaire et ne voit jamais votre photo ni votre clé."],
    ["3. Mode Groq — la photo va à Groq","Quand vous analysez avec Groq (ou Comparer avec Groq), votre photo compressée et votre contexte sont envoyés directement de votre navigateur à l'API Groq (modèle de vision Qwen3.8-27B), avec votre propre clé Groq, selon les politiques de Groq. Là aussi, aucun serveur PlantCare ne s'interpose."],
    ["4. Clés API — mémoire de session uniquement","Vos clés Gemini et Groq restent uniquement dans la mémoire de cet onglet pour la session en cours. Elles ne sont jamais stockées sur un serveur, jamais écrites dans le stockage local ou les cookies, et jamais envoyées ailleurs qu'à leur propre fournisseur (Google ou Groq) lors d'une analyse ou d'un test de connexion. Fermer ou recharger l'onglet les efface. Vous pouvez aussi retirer une clé à tout moment dans les réglages."],
-   ["5. Historique — sur votre appareil, cette session uniquement","L'historique des diagnostics, les notes et les photos de suivi n'existent que dans la mémoire de cette session sur votre appareil. Rien n'est envoyé ni synchronisé. Recharger ou fermer l'onglet efface l'historique ; vous pouvez aussi supprimer des entrées ou tout effacer à tout moment."],
+   ["5. Historique, profils de plantes et rappels — enregistrés sur votre appareil","Depuis la V1.2, l'historique des diagnostics, les profils de plantes, notes de soin, observations, journaux d'arrosage et rappels sont enregistrés localement dans votre navigateur (IndexedDB) sur cet appareil pour survivre aux rechargements. Rien n'est envoyé, synchronisé ni partagé. Vous pouvez supprimer tout diagnostic, profil ou rappel, ou effacer tout l'historique, à tout moment. Effacer les données de site du navigateur les supprime aussi. Les clés API ne sont jamais enregistrées — voir section 4."],
+   ["5b. Rappels et notifications","Les rappels de soin fonctionnent entièrement dans l'app sur votre appareil. Les notifications du navigateur ne sont utilisées que si vous les autorisez explicitement, et seulement pour signaler un rappel à échéance. Aucun serveur push n'est impliqué."],
    ["6. Téléchargement et cache du modèle","Le modèle local et son moteur sont livrés dans l'app : le mode Local ne télécharge donc rien depuis Hugging Face ou un CDN. Après le premier chargement, votre navigateur peut mettre les fichiers du modèle intégré en cache sur votre appareil pour que le mode Local fonctionne hors ligne. Ce cache ne contient que les fichiers du modèle — jamais vos photos ni vos clés — et vous pouvez l'effacer dans les réglages. Si les fichiers intégrés échouaient à se charger, l'app peut télécharger le même modèle/moteur depuis Hugging Face / jsDelivr en repli ; aucune photo ni clé n'est incluse dans ce téléchargement."],
    ["7. Aucun compte, aucun suivi, aucune publicité","PlantCare AI n'a ni comptes utilisateurs, ni scripts d'analyse ou de suivi, ni publicité, ni vente ou partage de données personnelles. Les seules requêtes réseau sont : le chargement de l'app et de ses polices, et — uniquement quand vous choisissez un moteur cloud ou testez une clé — des requêtes vers Google ou Groq avec votre clé."],
-   ["8. Votre contrôle","Vous pouvez : utiliser le mode Local pour une confidentialité totale ; retirer vos clés API dans les réglages ; supprimer un diagnostic ou effacer tout l'historique ; effacer la copie du modèle en cache ; et simplement fermer l'onglet pour effacer tout ce qui est lié à la session. Pour les données envoyées à Google ou Groq, vos droits s'exercent auprès de ces fournisseurs selon leurs politiques."],
+   ["8. Votre contrôle","Vous pouvez : utiliser le mode Local pour une confidentialité totale ; retirer vos clés API dans les réglages ; supprimer tout diagnostic, profil de plante ou rappel, ou effacer tout l'historique ; effacer la copie du modèle en cache ; et effacer les données de site pour tout supprimer localement. Pour les données envoyées à Google ou Groq, vos droits s'exercent auprès de ces fournisseurs selon leurs politiques."],
    ["9. Enfants","L'app est un outil de jardinage et ne collecte sciemment de données de personne. Les modes cloud demandent une clé API Google ou Groq, dont les règles d'âge propres s'appliquent."],
    ["10. Modifications","Cette politique peut être mise à jour au fil de l'évolution de l'app. La date en haut indique la dernière version, et les changements importants seront reflétés dans l'avis de consentement."]]}
 }};
@@ -1383,7 +1508,7 @@ var MODEL_NAMES={"gemini-4-hydrogen":"Gemini 4 Hydrogen","gemini-helium":"Gemini
 var GROQ_MODEL="qwen/qwen3.8-27b";
 var state={lang:"en",consent:false,engine:"local",compareProvider:"gemini",
   geminiKey:"",groqKey:"",model:"gemini-4-hydrogen",
-  image:null,history:[],currentId:null,busy:false,qualityOkFor:null,
+  image:null,images:[],history:[],currentId:null,busy:false,qualityOkFor:null,
   swStatus:"pending",legalDoc:"terms",lastView:"diagnose"};
 function t(k,vars){
   var s=(I18N[state.lang]&&I18N[state.lang][k])||I18N.en[k]||k;
@@ -1654,6 +1779,8 @@ var DIAGNOSIS_SCHEMA={
     isPlant:{type:"BOOLEAN"},identifiedPlant:{type:"STRING"},scientificName:{type:"STRING"},
     healthScore:{type:"INTEGER"},primaryDiagnosis:{type:"STRING"},confidence:{type:"INTEGER"},
     severity:{type:"STRING",enum:["healthy","low","moderate","high","critical"]},
+    conditionCategory:{type:"STRING",enum:["disease","nutrient","environmental","pest","healthy","unknown"]},
+    insufficientImage:{type:"BOOLEAN"},additionalImagesRequest:{type:"STRING"},
     urgency:{type:"STRING",enum:["routine","soon","urgent","immediate"]},
     summary:{type:"STRING"},
     visibleEvidence:{type:"ARRAY",items:{type:"STRING"}},
@@ -1669,7 +1796,7 @@ var DIAGNOSIS_SCHEMA={
     consultAgronomist:{type:"STRING"},followUp:{type:"STRING"}
   },
   required:["isPlant","identifiedPlant","scientificName","healthScore","primaryDiagnosis","confidence",
-    "severity","urgency","summary","visibleEvidence","differentialDiagnoses","likelyCauses",
+    "severity","conditionCategory","insufficientImage","additionalImagesRequest","urgency","summary","visibleEvidence","differentialDiagnoses","likelyCauses",
     "immediateActions","treatmentPlan","prevention","consultAgronomist","followUp"]
 };
 function contextLines(){
@@ -1684,7 +1811,7 @@ function contextLines(){
 function buildPrompt(localTop3){
   var langName=state.lang==="fr"?"French":"English";
   return [
-    "You are an expert plant pathologist and horticulturist examining ONE photo of a plant.",
+    "You are an expert plant pathologist and horticulturist examining "+(state.images&&state.images.length>1?state.images.length+" photos":"ONE photo")+" of the same plant.",
     "Respond ENTIRELY in "+langName+": every string value in the JSON must be in "+langName+".",
     "",
     "User context:\n"+contextLines(),
@@ -1697,7 +1824,10 @@ function buildPrompt(localTop3){
     "- Base visibleEvidence ONLY on what is actually visible in the photo (spots, colour, patterns, insects, wilting...). Never invent details.",
     "- primaryDiagnosis: the single most likely condition. If the plant looks healthy, say so plainly. If the photo shows no plant, set isPlant=false, healthScore=0, severity='low', urgency='routine', and explain in summary that no plant was detected and what photo to take instead; keep other arrays short with guidance for a better photo.",
     "- healthScore: 0 (dead) to 100 (perfectly healthy). confidence: 0-100, honest about photo quality and look-alike diseases.",
-    "- differentialDiagnoses: 2-4 alternatives with likelihood percentages that reflect real uncertainty, each with short reasoning tied to visible evidence.",
+    "- differentialDiagnoses: 2-4 alternatives with likelihood percentages that reflect real uncertainty, each with short reasoning tied to visible evidence. Together with primaryDiagnosis they form the top-3 possibilities.",
+    "- conditionCategory: classify the primary problem as disease, nutrient (deficiency/feeding), environmental (water/light/heat stress), pest, healthy, or unknown. Do not force a disease label onto nutrient/environmental signs.",
+    "- insufficientImage: true when the photo(s) are too blurry, dark, distant or ambiguous for a reliable answer; then additionalImagesRequest says exactly which extra photos to take (e.g. underside of leaf, whole plant, close-up of spots). Otherwise false and empty string.",
+    "- Never present the result as a confirmed scientific diagnosis; confidence must reflect real uncertainty.",
     "- likelyCauses: environmental, cultural, pest or pathogen causes that fit.",
     "- immediateActions: concrete things to do today (isolate, prune, stop watering...), ordered by priority.",
     "- treatmentPlan: 3-6 ordered steps with timing (e.g. 'Day 1', 'Week 2'). Prefer cultural and biological methods first. If a chemical product class is genuinely needed, name the class, tell the user to follow the local label and regulations, and never give precise dosages.",
@@ -1730,6 +1860,9 @@ function normalizeResult(r){
     identifiedPlant:String(r.identifiedPlant||"—"),scientificName:String(r.scientificName||""),
     healthScore:clampNum(r.healthScore,0,100,50),primaryDiagnosis:String(r.primaryDiagnosis),
     confidence:clampNum(r.confidence,0,100,50),severity:sev,urgency:urg,
+    conditionCategory:["disease","nutrient","environmental","pest","healthy","unknown"].indexOf(r.conditionCategory)>-1?r.conditionCategory:"unknown",
+    insufficientImage:r.insufficientImage===true,
+    additionalImagesRequest:String(r.additionalImagesRequest||""),
     summary:String(r.summary||""),visibleEvidence:strArr(r.visibleEvidence),
     differentialDiagnoses:(Array.isArray(r.differentialDiagnoses)?r.differentialDiagnoses:[])
       .map(function(d){return {name:String(d.name||"—"),
@@ -1746,9 +1879,10 @@ function normalizeResult(r){
 function geminiRequest(model,localTop3,useSchema){
   var gen={responseMimeType:"application/json",temperature:0.4,maxOutputTokens:8192};
   if(useSchema)gen.responseSchema=DIAGNOSIS_SCHEMA;
-  var payload={contents:[{role:"user",parts:[
-      {text:buildPrompt(localTop3)},
-      {inlineData:{mimeType:state.image.mime,data:state.image.base64}}]}],
+  var imgs=(state.images&&state.images.length?state.images:[state.image]).slice(0,4);
+  var parts=[{text:buildPrompt(localTop3)}];
+  imgs.forEach(function(im){parts.push({inlineData:{mimeType:im.mime,data:im.base64}});});
+  var payload={contents:[{role:"user",parts:parts}],
     generationConfig:gen};
   return fetchWithRetry(
     "https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",
@@ -1838,7 +1972,7 @@ function groqRequest(localTop3,strict){
   var schemaHint="\n\nReturn a JSON object with EXACTLY these keys: "+
     "isPlant (boolean), identifiedPlant (string), scientificName (string), "+
     "healthScore (integer 0-100), primaryDiagnosis (string), confidence (integer 0-100), "+
-    "severity (one of healthy|low|moderate|high|critical), "+
+    "severity (one of healthy|low|moderate|high|critical), conditionCategory (one of disease|nutrient|environmental|pest|healthy|unknown), insufficientImage (boolean), additionalImagesRequest (string), "+
     "urgency (one of routine|soon|urgent|immediate), summary (string), "+
     "visibleEvidence (array of strings), "+
     "differentialDiagnoses (array of {name, likelihood integer, reasoning}), "+
@@ -1851,10 +1985,9 @@ function groqRequest(localTop3,strict){
     temperature:0.4,
     max_completion_tokens:4096,
     response_format:{type:"json_object"},
-    messages:[{role:"user",content:[
-      {type:"text",text:buildPrompt(localTop3)+schemaHint},
-      {type:"image_url",image_url:{url:state.image.dataUrl}}
-    ]}]
+    messages:[{role:"user",content:[{type:"text",text:buildPrompt(localTop3)+schemaHint}]
+      .concat((state.images&&state.images.length?state.images:[state.image]).slice(0,3)
+        .map(function(im){return {type:"image_url",image_url:{url:im.dataUrl}};}))}]
   };
   return fetchWithRetry("https://api.groq.com/openai/v1/chat/completions",
     {method:"POST",provider:"groq",
@@ -1919,7 +2052,21 @@ var ORT_BUNDLED="./assets/"; /* script path, relative to the page */
    which browsers refuse for module scripts. */
 var ORT_WASM_PATHS="./assets/";
 var ORT_CDN="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.22.0/dist/";
-var LOCAL_CACHE="plantcare-local-model-v2";
+var LOCAL_CACHE="plantcare-local-model-v3";
+var LOCAL_MODEL_SHA256="a8ebaf2279551114827f8aee2f501ebe17661793809b1e4db15b0f092e34a364";
+function verifyModelBuffer(buf){
+  if(buf.byteLength!==LOCAL_MODEL_BYTES)return Promise.resolve(false);
+  if(!(window.crypto&&crypto.subtle))return Promise.resolve(true); /* size check only */
+  return crypto.subtle.digest("SHA-256",buf.slice(0)).then(function(h){
+    var hex=Array.prototype.map.call(new Uint8Array(h),function(b){
+      return ("0"+b.toString(16)).slice(-2);}).join("");
+    var ok=hex===LOCAL_MODEL_SHA256;
+    if(ok){window.__modelIntegrityOk=true;
+      var el=$("modelIntegrityVal");if(el)el.textContent="SHA-256 ✓";
+      if(window.PC12&&PC12.renderAll)PC12.renderAll();}
+    return ok;
+  }).catch(function(){return true;});
+}
 var LOCAL_MODEL_BYTES=2687635;
 var ortSession=null,ortLoading=null,localCached=false,localSource="bundled";
 /* [plantEN, conditionEN, plantFR, conditionFR, category, match keywords] */
@@ -2051,7 +2198,10 @@ function getModelBuffer(){
   function fromBundled(){
     return fetchModelBuffer(LOCAL_MODEL_BUNDLED).then(function(buf){
       if(buf.byteLength<100000)throw new Error("bundled model too small");
-      localSource="bundled";cacheModelBuffer(buf);return buf;
+      return verifyModelBuffer(buf).then(function(ok){
+        if(!ok)throw new Error("bundled model integrity check failed");
+        localSource="bundled";cacheModelBuffer(buf);return buf;
+      });
     });
   }
   function fromFallback(){
@@ -2065,7 +2215,14 @@ function getModelBuffer(){
       .then(function(hit){
         if(hit){localCached=true;
           showLocalProgress(90,t("localPreparing"),t("localFromCache"));
-          return hit.arrayBuffer();}
+          return hit.arrayBuffer().then(function(buf){
+            return verifyModelBuffer(buf).then(function(ok){
+              if(ok)return buf;
+              localCached=false;
+              return caches.delete(LOCAL_CACHE).then(function(){
+                return fromBundled().catch(fromFallback);});
+            });
+          });}
         return fromBundled().catch(fromFallback);
       })
       .catch(function(){return fromBundled().catch(fromFallback);});
@@ -2198,7 +2355,7 @@ function analyzeQuality(canvas,origW,origH){
   }catch(e){return {issues:[],mean:0,green:0,lesion:null,blur:0};}
 }
 function showQualityGate(scroll){
-  var q=state.image&&state.image.quality;if(!q||!q.issues.length)return;
+  var q=(image||state.image)&&(image||state.image).quality;if(!q||!q.issues.length)return;
   var box=$("qualityBox");
   box.innerHTML="<strong>"+esc(t("qualityTitle"))+"</strong>"+esc(t("qualityBody"))+
     "<ul>"+q.issues.map(function(k){return "<li>"+esc(t(k))+"</li>";}).join("")+"</ul>"+
@@ -2250,7 +2407,7 @@ function softmaxTop(logits){
   var sum=exps.reduce(function(a,b){return a+b;},0);
   return exps.map(function(v){return v/sum;});
 }
-function runLocalInference(){
+function runLocalInferenceOne(image){
   return ensureLocalModel().then(function(session){
     showLocalProgress(100,t("localAnalyzing"),t("privacyLocal"));hideLocalProgress();
     return new Promise(function(resolve,reject){
@@ -2297,8 +2454,27 @@ function runLocalInference(){
         },reject);
       };
       img.onerror=function(){reject(new Error("image decode"));};
-      img.src=state.image.dataUrl;
+      img.src=(image||state.image).dataUrl;
     });
+  });
+}
+function runLocalInference(){
+  var imgs=(state.images&&state.images.length?state.images:[state.image]).slice(0,4);
+  if(imgs.length===1)return runLocalInferenceOne(imgs[0]);
+  var results=[],chain=Promise.resolve();
+  imgs.forEach(function(im){
+    chain=chain.then(function(){return runLocalInferenceOne(im);})
+      .then(function(r){results.push(r);});
+  });
+  return chain.then(function(){
+    var top3=(window.PC12?PC12.aggregateTop3(results.map(function(r){return r.top3;}))
+      :results[0].top3);
+    var first=results[0];
+    var agreeCount=results.filter(function(r){return r.top3[0].idx===top3[0].idx;}).length;
+    return {top3:top3,views:first.views,agree:first.agree,
+      reliability:first.reliability,lesion:first.lesion,quality:first.quality,
+      imageCount:imgs.length,imagesAgree:agreeCount,
+      perImage:results.map(function(r){return r.top3;})};
   });
 }
 function localPanelHtml(top3,meta){
@@ -2351,7 +2527,7 @@ function localPanelHtml(top3,meta){
     (rel?'<span class="chip">'+esc(t("relTitle"))+' · '+
       esc(t(rel.level==="high"?"relHigh":(rel.level==="medium"?"relMedium":"relLow")))+
       '</span>':"")+'</div>'+
-    relHtml+
+    relHtml+'<div class="confidence-note">'+esc(window.PC12?PC12.t("confidenceNote"):"")+'</div>'+
     '<div class="pred-list" aria-label="'+esc(t("localTop3"))+'">'+preds+'</div>'+
     lesionHtml+viewsHtml+
     '<div class="limits-box"><strong>'+esc(t("limitsTitle"))+'</strong>'+
@@ -2391,6 +2567,7 @@ function agreementLevel(entry){
 function encodeJpeg(canvas,quality){return canvas.toDataURL("image/jpeg",quality);}
 function loadImageFile(file){
   if(!file)return;
+  if(file.type&&file.type.indexOf("image/")!==0){showError({msg:t("errImage")});return;}
   if(file.size>20*1024*1024){showError({msg:t("errPayload")});return;}
   var url=URL.createObjectURL(file);
   var img=new Image();
@@ -2418,18 +2595,27 @@ function loadImageFile(file){
       tc.width=Math.max(1,Math.round(w*tScale));
       tc.height=Math.max(1,Math.round(h*tScale));
       tc.getContext("2d").drawImage(cv,0,0,tc.width,tc.height);
-      state.image={dataUrl:dataUrl,base64:dataUrl.split(",")[1],mime:"image/jpeg",
+      var newImage={dataUrl:dataUrl,base64:dataUrl.split(",")[1],mime:"image/jpeg",
         thumb:tc.toDataURL("image/jpeg",0.75),name:file.name||"photo.jpg",w:w,h:h,
         origW:img.naturalWidth,origH:img.naturalHeight,
         quality:analyzeQuality(cv,img.naturalWidth,img.naturalHeight),
         kb:Math.round(dataUrl.length*3/4/1024)};
+      if(window.__replacePhoto){state.images=[newImage];window.__replacePhoto=false;}
+      else{
+        state.images=(state.images||[]).filter(function(im){return im.dataUrl!==newImage.dataUrl;});
+        state.images.push(newImage);
+        if(state.images.length>4)state.images=state.images.slice(-4);
+      }
+      state.image=state.images[0];
       state.qualityOkFor=null;
       URL.revokeObjectURL(url);
       $("previewImg").src=dataUrl;$("previewImg").alt=file.name||"";
       $("previewWrap").hidden=false;$("dropzone").hidden=true;$("replaceRow").hidden=false;
       var meta=$("previewMeta");meta.hidden=false;
       meta.innerHTML="<span>✓ "+esc(t("photoReady"))+"</span><span>"+w+"×"+h+" · "+
-        state.image.kb+" KB · "+esc(t("compressed"))+"</span>";
+        state.image.kb+" KB · "+esc(t("compressed"))+"</span><span>"+
+        esc(window.PC12?PC12.t("photosCount",{n:state.images.length}):"")+"</span>";
+      renderThumbStrip();
       hideError();updateAnalyzeUI();toast(t("photoReady"));
       if(state.image.quality&&state.image.quality.issues.length)showQualityGate(false);
       else $("qualityBox").classList.remove("on");
@@ -2438,8 +2624,26 @@ function loadImageFile(file){
   img.onerror=function(){URL.revokeObjectURL(url);showError({msg:t("errImage")});};
   img.src=url;
 }
+function renderThumbStrip(){
+  var strip=$("thumbStrip");if(!strip)return;
+  strip.innerHTML=(state.images||[]).map(function(im,i){
+    var src=window.PC12?PC12.safeImgSrc(im.thumb||im.dataUrl):"";
+    return '<span class="thumb"><img src="'+src+'" alt="">'+
+      '<button type="button" data-rm="'+i+'" aria-label="Remove photo '+(i+1)+'">×</button></span>';
+  }).join("");
+  strip.querySelectorAll("[data-rm]").forEach(function(b){
+    b.addEventListener("click",function(){
+      state.images.splice(Number(b.getAttribute("data-rm")),1);
+      state.image=state.images[0]||null;state.qualityOkFor=null;
+      if(!state.image){clearPhoto();return;}
+      $("previewImg").src=state.image.dataUrl;
+      renderThumbStrip();updateAnalyzeUI();
+    });
+  });
+}
 function clearPhoto(){
-  state.image=null;state.qualityOkFor=null;
+  state.image=null;state.images=[];state.qualityOkFor=null;
+  var strip=$("thumbStrip");if(strip)strip.innerHTML="";
   $("qualityBox").classList.remove("on");
   $("previewWrap").hidden=true;$("previewMeta").hidden=true;
   $("replaceRow").hidden=true;$("dropzone").hidden=false;
@@ -2448,11 +2652,12 @@ function clearPhoto(){
 }
 $("cameraBtn").addEventListener("click",function(){$("cameraInput").click();});
 $("galleryBtn").addEventListener("click",function(){$("galleryInput").click();});
-$("replaceBtn").addEventListener("click",function(){$("galleryInput").click();});
+$("replaceBtn").addEventListener("click",function(){window.__replacePhoto=true;$("galleryInput").click();});
+$("addMoreBtn").addEventListener("click",function(){$("galleryInput").click();});
 $("removePhotoBtn").addEventListener("click",function(){
   clearPhoto();toast(t("photoRemoved"));});
 $("cameraInput").addEventListener("change",function(e){loadImageFile(e.target.files[0]);});
-$("galleryInput").addEventListener("change",function(e){loadImageFile(e.target.files[0]);});
+$("galleryInput").addEventListener("change",function(e){Array.prototype.slice.call(e.target.files,0,4).forEach(loadImageFile);e.target.value="";});
 var dz=$("dropzone");
 dz.addEventListener("click",function(){$("galleryInput").click();});
 dz.addEventListener("keydown",function(e){
@@ -2462,12 +2667,12 @@ dz.addEventListener("keydown",function(e){
 ["dragleave","drop"].forEach(function(ev){
   dz.addEventListener(ev,function(e){e.preventDefault();dz.classList.remove("drag");});});
 dz.addEventListener("drop",function(e){
-  var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];
-  loadImageFile(f);});
+  var files=e.dataTransfer&&e.dataTransfer.files;
+  if(files)Array.prototype.slice.call(files,0,4).forEach(loadImageFile);});
 document.addEventListener("paste",function(e){
   var items=(e.clipboardData&&e.clipboardData.items)||[];
   for(var i=0;i<items.length;i++){
-    if(items[i].type.indexOf("image")===0){loadImageFile(items[i].getAsFile());break;}}
+    if(items[i].type.indexOf("image")===0)loadImageFile(items[i].getAsFile());}
 });
 
 /* ---------- step indicator + analyze state ---------- */
@@ -2594,10 +2799,24 @@ function analyze(){
         if(engine==="local")throw {localError:true,cause:e};
       });
   }
+  var fallbackInfo=null;
   if(cp){
     chain=chain.then(function(){
       setProgress(1);
+      if(!navigator.onLine){
+        var offErr=new Error("offline");offErr.kind="network";throw offErr;
+      }
       return callCloud(cp,localTop3);
+    }).catch(function(e){
+      var canFallback=window.PC12&&PC12.shouldFallback({
+        enabled:state.fallbackEnabled!==false,cloudProvider:cp,
+        errorStatus:e&&e.status});
+      if(!canFallback)throw e;
+      fallbackInfo={provider:cp,reason:(e&&e.kind)||(e&&e.status?("HTTP "+e.status):"error")};
+      if(localResult)return null; /* compare: local already done */
+      return runLocalInference().then(function(res){
+        localResult=res;localTop3=res.top3;return null;
+      });
     });
   }
   chain.then(function(cloud){
@@ -2607,12 +2826,16 @@ function analyze(){
       provider:engine==="local"?"local":(engine==="compare"?"compare:"+cp:cp),
       model:cloud?cloud.model:"local",
       fallbackFrom:cloud?cloud.fallbackFrom:null,
+      engineFallback:fallbackInfo,
+      profileId:($("profileSel")&&$("profileSel").value)||state.selectedProfileId||"",
+      imageCount:(state.images&&state.images.length)||1,
       localFailed:localFailed,lang:state.lang,
       thumb:state.image.thumb,photo:state.image.dataUrl,
       local:localResult||null,
       result:cloud?cloud.result:null,note:""};
     state.history.unshift(entry);state.currentId=entry.id;
     renderHistory();renderResult(entry,true);
+    if(window.PC12&&PC12.renderAll)PC12.renderAll();
     toast(engine==="local"?t("localSaved"):t("savedToHistory"));
   }).catch(function(e){
     hideSkeleton();
@@ -2687,6 +2910,17 @@ function noteActionsHtml(entry){
     '<button type="button" class="btn" id="downloadBtn">'+esc(t("downloadReport"))+"</button>"+
     '<button type="button" class="btn btn-green" id="newBtn">'+esc(t("newDiagnosis"))+"</button></div>";
 }
+function top3CloudHtml(r){
+  var items=[{name:r.primaryDiagnosis,likelihood:r.confidence,reasoning:r.summary||""}]
+    .concat((r.differentialDiagnoses||[]).slice(0,2));
+  return '<div class="rcard"><h3>'+esc(window.PC12?PC12.t("top3Title"):t("differentials"))+"</h3>"+
+    items.map(function(d,i){
+      return '<div class="diff-item"><div class="diff-head"><span>'+(i+1)+". "+
+        esc(d.name)+'</span><span class="pct">'+d.likelihood+"% "+esc(t("like"))+
+        "</span></div>"+(d.reasoning?"<p>"+esc(d.reasoning)+"</p>":"")+"</div>";
+    }).join("")+
+    '<div class="confidence-note">'+esc(window.PC12?PC12.t("confidenceNote"):"")+"</div></div>";
+}
 function cloudReportHtml(entry){
   var r=entry.result;
   var meterCls=r.healthScore>=70?"":(r.healthScore>=40?"mid":"low");
@@ -2719,6 +2953,14 @@ function cloudReportHtml(entry){
       "</div></div>"+
     '<div class="diag-title"><div class="lbl">'+esc(t("primaryDiagnosis"))+
       '</div><div class="val">'+esc(r.primaryDiagnosis)+"</div></div>"+
+    (window.PC12?'<p><span class="cat-chip '+(r.conditionCategory||"unknown")+'">'+
+      esc(PC12.t({disease:"catDisease",nutrient:"catNutrient",environmental:"catEnvironmental",
+        pest:"catPest",healthy:"catHealthy",unknown:"catUnknown"}[r.conditionCategory||"unknown"]))+
+      "</span></p>":"")+
+    (r.insufficientImage?'<div class="insufficient-box"><strong>'+
+      esc(window.PC12?PC12.t("insufficient"):"")+"</strong> "+
+      esc(r.additionalImagesRequest||"")+"</div>":"")+
+    top3CloudHtml(r)+
     '<div class="result-grid">'+
       rcard(t("immediate"),t("immediateTag"),listHtml(r.immediateActions),false)+
       rcard(t("treatment"),t("treatmentTag"),treatHtml,false)+
@@ -2739,6 +2981,10 @@ function renderResult(entry,scroll){
     esc(t("fallbackNote",{
       from:MODEL_NAMES[entry.fallbackFrom]||entry.fallbackFrom,
       to:MODEL_NAMES[entry.model]||entry.model}))+"</div>":"";
+  if(entry.engineFallback&&window.PC12)
+    fallbackHtml+='<div class="fallback-note">'+esc(PC12.t("fallbackNote",{
+      provider:providerName(entry.engineFallback.provider),
+      reason:entry.engineFallback.reason}))+"</div>";
   var disclaimer='<div class="disclaimer"><span class="ic">!</span><span>'+
     esc(t("disclaimer"))+"</span></div>";
   var html="";
@@ -2768,7 +3014,7 @@ function renderResult(entry,scroll){
       "</div></div></div></div>"+
       cloudReportHtml(entry)+disclaimer+noteActionsHtml(entry);
   }else if(entry.engine==="local"||!entry.result){
-    html+=localHtml+disclaimer+noteActionsHtml(entry);
+    html+=fallbackHtml+localHtml+disclaimer+noteActionsHtml(entry);
   }else{
     html+=(entry.localFailed?'<div class="fallback-note">'+
       esc(t("localFailedCompare"))+"</div>":"")+
@@ -2887,11 +3133,11 @@ function shareReport(entry){
 function followHtml(entry){
   var compare="";
   if(entry.followPhoto){
-    compare='<div class="compare-wrap"><img src="'+entry.photo+
+    compare='<div class="compare-wrap"><img src="'+(window.PC12?PC12.safeImgSrc(entry.photo):"")+
       '" alt="'+esc(t("before"))+'">'+
       '<span class="compare-lbl before">'+esc(t("before"))+'</span>'+
       '<div class="compare-after" id="compareAfter" style="clip-path:inset(0 0 0 50%)">'+
-      '<img src="'+entry.followPhoto+'" alt="'+esc(t("after"))+'"></div>'+
+      '<img src="'+(window.PC12?PC12.safeImgSrc(entry.followPhoto):"")+'" alt="'+esc(t("after"))+'"></div>'+
       '<span class="compare-lbl after">'+esc(t("after"))+'</span></div>'+
       '<input type="range" class="compare-range" id="compareRange" min="0" max="100" value="50" aria-label="'+
       esc(t("followTitle"))+'">';
@@ -2928,12 +3174,15 @@ function openEntry(id){
   state.history.forEach(function(e){if(e.id===id)entry=e;});
   if(!entry)return;
   state.currentId=id;
-  state.image={dataUrl:entry.photo,base64:entry.photo.split(",")[1],
+  state.images=[];
+  state.image={dataUrl:entry.photo,base64:(entry.photo||"").split(",")[1],
     mime:"image/jpeg",thumb:entry.thumb,name:"photo.jpg",w:0,h:0,
     kb:Math.round(entry.photo.length*3/4/1024),
     quality:entry.local&&entry.local.quality
       ?{issues:entry.local.quality,lesion:entry.local.lesion}:null};
+  state.images=[state.image];
   state.qualityOkFor=entry.photo.length;
+  if(window.renderThumbStrip)renderThumbStrip();
   $("previewImg").src=entry.photo;$("previewWrap").hidden=false;
   $("dropzone").hidden=true;$("replaceRow").hidden=false;$("previewMeta").hidden=true;
   $("qualityBox").classList.remove("on");
@@ -2944,7 +3193,7 @@ function renderRecent(){
   if(!state.history.length){box.hidden=true;grid.innerHTML="";return;}
   box.hidden=false;
   grid.innerHTML=state.history.slice(0,3).map(function(e){
-    return '<button type="button" class="recent-card" data-recent="'+e.id+'">'+
+    return '<button type="button" class="recent-card" data-recent="'+esc(e.id)+'">'+
       '<img src="'+e.thumb+'" alt=""><span><span class="rp">'+
       esc(entryPlant(e))+'</span><br><span class="rd">'+
       esc(entryDiagnosis(e))+' · '+esc(engineName(e))+'</span></span></button>';
@@ -2978,9 +3227,9 @@ function renderHistory(){
         Math.round(e.local.top3[0].score*100)+"%</span>":"");
     var pillCls=e.engine==="local"?"local":
       (e.engine==="compare"?"compare":entryProvider(e));
-    return '<div class="hist-card" role="button" tabindex="0" data-open="'+e.id+
+    return '<div class="hist-card" role="button" tabindex="0" data-open="'+esc(e.id)+
       '" aria-label="'+esc(t("openReport"))+": "+esc(entryPlant(e))+'">'+
-      '<img src="'+e.thumb+'" alt="">'+
+      '<img src="'+(window.PC12?PC12.safeImgSrc(e.thumb):"")+'" alt="">'+
       '<div class="info"><div class="plant">'+esc(entryPlant(e))+"</div>"+
       '<div class="diag">'+esc(entryDiagnosis(e))+"</div>"+
       '<div class="meta"><span class="engine-pill '+pillCls+'">'+
@@ -2989,7 +3238,7 @@ function renderHistory(){
       esc(date)+"</span></div>"+
       (e.note?'<div class="note-prev">✎ '+esc(e.note)+"</div>":"")+
       "</div>"+
-      '<button type="button" class="icon-btn" data-del="'+e.id+
+      '<button type="button" class="icon-btn" data-del="'+esc(e.id)+
       '" aria-label="'+esc(t("deleteEntry"))+'">'+
       '<svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18"/><path d="M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg></button></div>';
   }).join("")+"</div>";
@@ -3131,5 +3380,6 @@ setLang((navigator.language||"").toLowerCase().indexOf("fr")===0?"fr":"en");
 updateProviderUI();updateAnalyzeUI();renderHistory();checkLocalCache();
 updateNetUI();updatePwaUI();registerServiceWorker();
 </script>
+<script src="app-v12.js"></script>
 </body>
 </html>

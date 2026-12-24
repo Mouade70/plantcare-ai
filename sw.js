@@ -1,14 +1,14 @@
-/* PlantCare AI service worker (v4).
-   The local model + ONNX runtime are bundled in assets/, so the shell
-   cache includes them for full offline Local mode when this file is
-   served from the app root. When served from assets/ its scope is
-   limited to assets/ by the browser, registration for the page is
-   refused, and the app falls back to Cache Storage for the model. */
-var SHELL_CACHE = "plantcare-shell-v5";
+/* PlantCare AI service worker — V1.2 (offline mode 2.0).
+   Shell + bundled local model/runtime are cached for offline Local mode.
+   Activation deletes ONLY old plantcare-* caches, never unrelated caches. */
+var SHELL_CACHE = "plantcare-shell-v6";
 var MODEL_CACHE = "plantcare-local-model-v3";
-var SHELL = ["./", "./index.html", "./manifest.webmanifest",
-  "./icon.svg"];
-var MODEL_FILES = ["./assets/plant-model.onnx", "./assets/ort.wasm.min.js", "./assets/ort-wasm-simd-threaded.js", "./assets/ort-wasm-simd-threaded.wasm"];
+var SHELL = ["./", "./index.html", "./app-v12.js", "./app-v12.css",
+  "./manifest.webmanifest", "./icon.svg",
+  "./assets/icon-192.png", "./assets/icon-512.png",
+  "./assets/icon-maskable-512.png", "./assets/apple-touch-icon.png"];
+var MODEL_FILES = ["./assets/plant-model.onnx", "./assets/ort.wasm.min.js",
+  "./assets/ort-wasm-simd-threaded.js", "./assets/ort-wasm-simd-threaded.wasm"];
 self.addEventListener("install", function (e) {
   e.waitUntil(Promise.all([
     caches.open(SHELL_CACHE).then(function (c) { return c.addAll(SHELL); }),
@@ -19,11 +19,12 @@ self.addEventListener("install", function (e) {
 self.addEventListener("activate", function (e) {
   e.waitUntil(caches.keys().then(function (keys) {
     return Promise.all(keys.filter(function (k) {
-      return k !== SHELL_CACHE && k !== MODEL_CACHE;
+      return k.indexOf("plantcare-") === 0 && k !== SHELL_CACHE && k !== MODEL_CACHE;
     }).map(function (k) { return caches.delete(k); }));
   }).then(function () { return self.clients.claim(); }));
 });
 self.addEventListener("fetch", function (e) {
+  if (e.request.method !== "GET") return;
   var url = new URL(e.request.url);
   var isBundledModel = /plant-model\.onnx$|ort(-wasm)?[.-]/.test(url.pathname);
   var isFallbackCdn = url.hostname.indexOf("huggingface") > -1 ||
@@ -49,7 +50,15 @@ self.addEventListener("fetch", function (e) {
     }));
     return;
   }
-  e.respondWith(caches.match(e.request).then(function (hit) {
-    return hit || fetch(e.request);
-  }));
+  if (url.origin === self.location.origin) {
+    e.respondWith(caches.match(e.request).then(function (hit) {
+      return hit || fetch(e.request).then(function (res) {
+        if (res.ok) {
+          var copy = res.clone();
+          caches.open(SHELL_CACHE).then(function (c) { c.put(e.request, copy); });
+        }
+        return res;
+      });
+    }));
+  }
 });

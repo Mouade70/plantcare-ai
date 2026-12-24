@@ -1,7 +1,7 @@
 {
   "name": "PlantCare AI",
   "short_name": "PlantCare",
-  "description": "Photograph a plant leaf and get a diagnosis on-device, or with Google Gemini or Groq using your own API key.",
+  "description": "PlantCare AI V1.2 \u2014 plant profiles, reminders, Plant Doctor, and photo diagnosis on-device or with Gemini/Groq using your own API key.",
   "lang": "en",
   "start_url": ".",
   "scope": ".",
