@@ -3,6 +3,17 @@
 All notable changes to PlantCare AI are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); versions follow SemVer.
 
+## [Unreleased] — documentation
+
+- Professional README: banner, badges, feature table with SVG icons, UI
+  preview screenshots, detailed how-it-works, Mermaid architecture/flow/
+  sequence diagrams, engine setup guides, privacy, testing and deployment.
+- Added `docs/icons/` (SVG feature icons) and `docs/screenshots/` (SVG UI
+  previews of Diagnose, Result, My plants, Settings).
+- Verified every app source file is present in the repository; generated
+  folders (`node_modules/`, `dist/`, `public/assets/`) stay out of git and
+  are explained in the README.
+
 ## [2.0.2] — 2026-12-24
 
 - Fixed on-device analysis: the runtime loads its WebAssembly glue as an
