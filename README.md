@@ -1,6 +1,4 @@
-# PlantCare AI 🌿
-
-**V2.0.0 — rebuilt in React + Vite.** Diagnose plant problems from a photo,
+# PlantCare AI **V2.0.1 — rebuilt in React + Vite.** Diagnose plant problems from a photo,
 in English or French, with a Neo-Brutalist mobile-first UI.
 
 Live: https://plantcare-ai-mu.vercel.app
@@ -9,12 +7,12 @@ Live: https://plantcare-ai-mu.vercel.app
 
 | Engine | Where it runs | Key |
 |---|---|---|
-| 📱 Local | Bundled ONNX MobileNetV2 (PlantVillage, 38 classes) in your browser, offline | none |
-| ✦ Gemini | Google, free-tier models only (default `gemini-4-hydrogen`) | your own |
-| ⚡ Groq | `qwen/qwen3.8-27b` vision | your own |
-| 🦙 Ollama | Your computer (`http://localhost:11434`, e.g. `llava`) | none |
-| 🖥 Local server | LM Studio / llama.cpp (`http://localhost:1234/v1`) | optional |
-| ⚖ Compare | Local vs any engine above | depends |
+| Local | Bundled ONNX MobileNetV2 (PlantVillage, 38 classes) in your browser, offline | none |
+| Gemini | Google, free-tier models only (default `gemini-4-hydrogen`) | your own |
+| Groq | `qwen/qwen3.8-27b` vision | your own |
+| Ollama | Your computer (`http://localhost:11434`, e.g. `llava`) | none |
+| Local server | LM Studio / llama.cpp (`http://localhost:1234/v1`) | optional |
+| Compare | Local vs any engine above | depends |
 
 Fallback to Local is controlled and always explained — never silent, and
 bad-key errors are never masked. API keys live only in the tab session.

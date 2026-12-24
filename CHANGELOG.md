@@ -3,6 +3,14 @@
 All notable changes to PlantCare AI are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); versions follow SemVer.
 
+## [2.0.1] — 2026-12-24
+
+- Real icons, no emoji: every emoji used as UI iconography (engines, nav,
+  buttons, chips, doctor, reminders, settings, results) replaced with inline
+  SVG stroke icons from `src/icons.jsx` (currentColor, 24 viewBox, no new
+  dependency). A test now fails if emoji codepoints return to `src/` or
+  `index.html`.
+
 ## [2.0.0] — 2026-12-24
 
 Complete rebuild in **React + Vite** (the old static HTML app is gone).

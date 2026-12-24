@@ -117,3 +117,16 @@ border:2.5px solid var(--ink);background:var(--yellow);font-weight:900;cursor:po
 @media(min-width:720px){.hero h1{font-size:44px}.plant-grid{grid-template-columns:1fr 1fr;gap:14px}
 .engine-grid{grid-template-columns:repeat(3,1fr)}.form{grid-template-columns:1fr 1fr}
 .form label:last-child{grid-column:1/-1}}
+/* Real SVG icons (v2.0.1) */
+.icon{flex:none;vertical-align:-3px}
+.btn,.chip,.logo,.e-icon,.drop-icon,.nav-icon{display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.btn.big{gap:9px}
+h2 .icon,h3 .icon{vertical-align:-4px}
+.logo{color:#fff}
+.drop-icon{color:var(--green)}
+.e-icon{color:var(--ink)}
+.manager-name{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
+.due-dot{width:10px;height:10px;border-radius:50%;background:#e63946;border:2px solid var(--ink);display:inline-block;margin-right:7px;vertical-align:0}
+.lesion{display:flex;align-items:center;gap:7px;font-weight:700}
+.modal-x{display:grid;place-items:center}
+.thumbs figure button{display:grid;place-items:center}

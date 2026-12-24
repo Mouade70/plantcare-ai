@@ -2,15 +2,16 @@ import React,{useEffect,useMemo,useRef,useState} from "react";
 import {I18N,LEGAL} from "./i18n.js";
 import * as E from "./engines.js";
 import {LOCAL_LABELS,CARE_GUIDANCE,localLabel,runLocal,selfTest,verifyModel,ensureLocal,analyzeQuality} from "./localEngine.js";
+import {Icon} from "./icons.jsx";
 import {kvGet,kvSet,uid,reminderDue,aggregateTop3} from "./storage.js";
 
 const ENGINE_META=[
- {id:"local",icon:"📱",name:"engineLocal",sub:"engineLocalSub"},
- {id:"gemini",icon:"✦",name:"engineGemini",sub:"engineGeminiSub"},
- {id:"groq",icon:"⚡",name:"engineGroq",sub:"engineGroqSub"},
- {id:"ollama",icon:"🦙",name:"engineOllama",sub:"engineOllamaSub"},
- {id:"localserver",icon:"🖥",name:"engineLocalServer",sub:"engineLocalServerSub"},
- {id:"compare",icon:"⚖",name:"engineCompare",sub:"engineCompareSub"}];
+ {id:"local",icon:"smartphone",name:"engineLocal",sub:"engineLocalSub"},
+ {id:"gemini",icon:"sparkles",name:"engineGemini",sub:"engineGeminiSub"},
+ {id:"groq",icon:"zap",name:"engineGroq",sub:"engineGroqSub"},
+ {id:"ollama",icon:"server",name:"engineOllama",sub:"engineOllamaSub"},
+ {id:"localserver",icon:"monitor",name:"engineLocalServer",sub:"engineLocalServerSub"},
+ {id:"compare",icon:"scale",name:"engineCompare",sub:"engineCompareSub"}];
 const DEFAULT_SETTINGS={lang:"en",engine:"local",compareProvider:"gemini",model:E.FREE_MODELS[0],
  ollamaUrl:"http://localhost:11434",ollamaModel:"llava",localServerUrl:"http://localhost:1234/v1",
  localServerModel:"",fallback:true,consent:false,remindersPaused:false};
@@ -132,11 +133,11 @@ export default function App(){
      if(provider){
        try{const out=await callProvider(provider,local?.top3);
          result=out.result;model=out.model;
-         if(out.fallbackFrom)fallbackNote=`${out.fallbackFrom} → ${out.model}`;
+         if(out.fallbackFrom)fallbackNote=`${out.fallbackFrom} > ${out.model}`;
        }catch(e){
          if(E.shouldFallback(e,settings.fallback)){
            if(!local)local=await runLocal(images,aggregateTop3);
-           fallbackNote=`${provider}: ${t(E.classifyError(e,provider))} → Local`;
+           fallbackNote=`${provider}: ${t(E.classifyError(e,provider))} > Local`;
            usedProvider=null;
          }else throw e;
        }
@@ -154,9 +155,9 @@ export default function App(){
 
  return <div className="app">
   <header className="topbar">
-    <div className="brand"><span className="logo">🌿</span>
+    <div className="brand"><span className="logo"><Icon name="leaf" size={20}/></span>
       <strong>PlantCare <span className="ai-badge">AI</span></strong>
-      <span className="ver">v2.0.0</span></div>
+      <span className="ver">v2.0.1</span></div>
     <div className="lang" role="group" aria-label="Language">
       {["en","fr"].map(l=><button key={l} className={lang===l?"on":""}
         onClick={()=>patchSettings({lang:l})}>{l.toUpperCase()}</button>)}
@@ -169,8 +170,8 @@ export default function App(){
       <p>{t("heroSub")}</p>
       <div className="chips">
         <span className="chip"><i className={"dot"+(online?"":" off")}/>{online?t("online"):t("offline")}</span>
-        <span className="chip">{ENGINE_META.find(m=>m.id===settings.engine)?.icon} {t(ENGINE_META.find(m=>m.id===settings.engine).name)}</span>
-        {dueCount>0&&<span className="chip warn">⏰ {dueCount} {t("dueReminders")}</span>}
+        <span className="chip"><Icon name={ENGINE_META.find(m=>m.id===settings.engine)?.icon} size={14}/> {t(ENGINE_META.find(m=>m.id===settings.engine).name)}</span>
+        {dueCount>0&&<span className="chip warn"><Icon name="bell" size={14}/> {dueCount} {t("dueReminders")}</span>}
         {installEvt&&<button className="chip btn-chip" onClick={async()=>{installEvt.prompt();setInstallEvt(null);}}>{t("install")}</button>}
       </div>
     </div>
@@ -192,19 +193,19 @@ export default function App(){
         onClick={()=>galRef.current.click()}
         onDragOver={e=>e.preventDefault()}
         onDrop={e=>{e.preventDefault();addFiles(e.dataTransfer.files);}}>
-        <div className="drop-icon">🍃</div><strong>{t("dropTitle")}</strong><p>{t("dropSub")}</p>
+        <div className="drop-icon"><Icon name="leaf" size={34}/></div><strong>{t("dropTitle")}</strong><p>{t("dropSub")}</p>
       </div>
       <input ref={camRef} type="file" accept="image/*" capture="environment" hidden
         onChange={e=>{addFiles(e.target.files);e.target.value="";}}/>
       <input ref={galRef} type="file" accept="image/*" multiple hidden
         onChange={e=>{addFiles(e.target.files);e.target.value="";}}/>
       <div className="row-gap">
-        <button className="btn grow" onClick={()=>camRef.current.click()}>📷 {t("camera")}</button>
-        <button className="btn grow" onClick={()=>galRef.current.click()}>🖼 {t("gallery")}</button>
+        <button className="btn grow" onClick={()=>camRef.current.click()}><Icon name="camera" size={18}/> {t("camera")}</button>
+        <button className="btn grow" onClick={()=>galRef.current.click()}><Icon name="image" size={18}/> {t("gallery")}</button>
       </div>
       {images.length>0&&<div className="thumbs">{images.map((im,i)=>
         <figure key={i}><img src={im.thumb} alt=""/>
-          <button aria-label="Remove" onClick={()=>setImages(images.filter((_,j)=>j!==i))}>✕</button>
+          <button aria-label="Remove" onClick={()=>setImages(images.filter((_,j)=>j!==i))}><Icon name="x" size={14}/></button>
         </figure>)}</div>}
       {qualityIssues.length>0&&!qualityOk&&<div className="alert warn">
         <strong>{t("qualityTitle")}</strong><p>{t("qualityBody")}</p>
@@ -227,7 +228,7 @@ export default function App(){
           onChange={e=>setCtx({...ctx,location:e.target.value})}>
           <option value="">{t("none")}</option><option>{t("indoor")}</option><option>{t("outdoor")}</option></select></label>
         <label>{t("watering")}<input value={ctx.watering}
-          onChange={e=>setCtx({...ctx,watering:e.target.value})} placeholder="e.g. 2× / week"/></label>
+          onChange={e=>setCtx({...ctx,watering:e.target.value})} placeholder="e.g. 2x / week"/></label>
         <label>{t("sunlight")}<input value={ctx.sunlight}
           onChange={e=>setCtx({...ctx,sunlight:e.target.value})} placeholder="e.g. bright indirect"/></label>
         <label>{t("notes")}<textarea rows={3} value={ctx.notes}
@@ -238,7 +239,7 @@ export default function App(){
       <div className="engine-grid">{ENGINE_META.map(m=>
         <button key={m.id} className={"engine"+(settings.engine===m.id?" on":"")}
           onClick={()=>patchSettings({engine:m.id})}>
-          <span className="e-icon">{m.icon}</span><strong>{t(m.name)}</strong>
+          <span className="e-icon"><Icon name={m.icon} size={22}/></span><strong>{t(m.name)}</strong>
           <small>{t(m.sub)}</small></button>)}</div>
       {settings.engine==="compare"&&<label className="field">{t("compareWith")}
         <select value={settings.compareProvider}
@@ -250,7 +251,7 @@ export default function App(){
         <button className="btn small" onClick={()=>setView("settings")}>{t("settings")}</button></div>}
       <p className="hint">{settings.engine==="local"?t("readyLocal"):t("readyCloud")}</p>
       <button className="btn primary big" disabled={busy||!images.length||!settings.consent}
-        onClick={analyze}>{busy?t("analyzing"):"🔍 "+t("analyze")}</button>
+        onClick={analyze}>{busy?t("analyzing"):<><Icon name="search" size={19}/> {t("analyze")}</>}</button>
     </div>
 
     {error&&<div className="alert error" role="alert"><strong>{t("error")}</strong>
@@ -283,16 +284,16 @@ export default function App(){
     {" · "}<button className="link" onClick={()=>setLegal("privacy")}>{t("privacy")}</button></footer>
 
   <nav className="bottom-nav">
-    {[["diagnose","🍃",t("diagnose")],["plants","🌱",t("plants")],
-      ["history","🕘",t("history")],["settings","⚙️",t("settings")]].map(([id,icon,label])=>
+    {[["diagnose","leaf",t("diagnose")],["plants","sprout",t("plants")],
+      ["history","history",t("history")],["settings","settings",t("settings")]].map(([id,icon,label])=>
       <button key={id} className={view===id?"on":""}
         onClick={()=>{setView(id);window.scrollTo({top:0});}}>
-        <span>{icon}</span><small>{label}</small></button>)}
+        <span className="nav-icon"><Icon name={icon} size={21}/></span><small>{label}</small></button>)}
   </nav>
   {toast&&<div className="toast">{toast}</div>}
   {legal&&<div className="modal" onClick={()=>setLegal(null)}>
     <div className="modal-card" onClick={e=>e.stopPropagation()}>
-      <button className="modal-x" onClick={()=>setLegal(null)}>✕</button>
+      <button className="modal-x" aria-label="Close" onClick={()=>setLegal(null)}><Icon name="x" size={16}/></button>
       <h2>{LEGAL[lang][legal].title}</h2><p>{LEGAL[lang][legal].intro}</p>
       {LEGAL[lang][legal].sections.map(([h,b])=><div key={h}><h3>{h}</h3><p>{b}</p></div>)}
     </div></div>}
@@ -346,15 +347,15 @@ function Result({entry,t,lang,onNew}){
     {r.followUp&&<><h4>{t("followUp")}</h4><p>{r.followUp}</p></>}
   </div>}
   {local&&<div className="card">
-    <h3>📱 {topLocal.plant} — {topLocal.condition}</h3>
+    <h3><Icon name="smartphone" size={20}/> {topLocal.plant} — {topLocal.condition}</h3>
     <div className="chips"><span className="chip">{t("cat_"+topLocal.category)}</span>
       <span className="chip">{t("reliability")}: {t("rel"+local.reliability.level[0].toUpperCase()+local.reliability.level.slice(1))}</span>
-      {local.imageCount>1&&<span className="chip">{local.imagesAgree}/{local.imageCount} 📷</span>}</div>
+      {local.imageCount>1&&<span className="chip">{local.imagesAgree}/{local.imageCount} <Icon name="camera" size={13}/></span>}</div>
     <p className="hint">{t("confidenceNote")}</p>
     <Bars items={local.top3.map(p=>{const l=localLabel(p.idx,lang);
       return{name:l.condition,pct:p.score*100,sub:l.plant+" · "+t("cat_"+l.category)};})}/>
     {local.lesion!=null&&topLocal.category!=="healthy"&&
-      <p>🍂 ~{Math.round(local.lesion*100)}%</p>}
+      <p className="lesion"><Icon name="leaf" size={16}/> ~{Math.round(local.lesion*100)}%</p>}
     <Section title={t("care")} items={care}/>
     <p className="hint">{t("limits")}</p>
   </div>}
@@ -394,8 +395,8 @@ function Plants({t,lang,plants,history,reminders,settings,cfg,provider,persist,
      }else{
        const due=reminders.filter(r=>reminderDue(r));
        setAnswer(`${t("doctorLocalNote")}\n\n${plants.length?plants.map(p=>
-         `🌱 ${p.name}: ${(p.observations||[]).slice(-1)[0]?.text||p.notes||"—"}`).join("\n"):"—"}`+
-         (due.length?`\n⏰ ${due.length} ${t("dueReminders")}`:"")+
+         `${p.name}: ${(p.observations||[]).slice(-1)[0]?.text||p.notes||"—"}`).join("\n"):"—"}`+
+         (due.length?`\n${due.length} ${t("dueReminders")}`:"")+
          `\n\n${history[0]?.result?t("summary")+": "+history[0].result.summary:""}`);
      }
    }catch(e){setAnswer(t(E.classifyError(e,provider))+" "+String(e.detail||e.message||""));}
@@ -419,7 +420,7 @@ function Plants({t,lang,plants,history,reminders,settings,cfg,provider,persist,
     <p><small>{(p.watering||[]).slice(-5).map(d=>new Date(d).toLocaleDateString(lang)).join(" · ")||"—"}</small></p>
     <div className="row-gap">
       <button className="btn small primary" onClick={()=>
-        updatePlant(p.id,{watering:[...(p.watering||[]),new Date().toISOString()]})}>💧 {t("wateredToday")}</button>
+        updatePlant(p.id,{watering:[...(p.watering||[]),new Date().toISOString()]})}><Icon name="droplet" size={16}/> {t("wateredToday")}</button>
       <button className="btn small" onClick={()=>setForm(p)}>{t("editPlant")}</button>
       <button className="btn small danger" onClick={()=>
         persist("plants",plants.filter(x=>x.id!==p.id),setPlants)}>{t("delete")}</button>
@@ -435,20 +436,20 @@ function Plants({t,lang,plants,history,reminders,settings,cfg,provider,persist,
     <div className="row-gap"><button className="btn primary" onClick={savePlant}>{t("save")}</button>
       <button className="btn" onClick={()=>setForm(null)}>{t("cancel")}</button></div>
   </div></div>
-  :<button className="btn primary big" onClick={()=>setForm({name:"",category:"",notes:""})}>+ {t("addPlant")}</button>}
+  :<button className="btn primary big" onClick={()=>setForm({name:"",category:"",notes:""})}><Icon name="plus" size={17}/> {t("addPlant")}</button>}
 
-  <div className="card"><h2>🩺 {t("doctor")}</h2><p className="hint">{t("doctorSub")}</p>
+  <div className="card"><h2><Icon name="stethoscope" size={21}/> {t("doctor")}</h2><p className="hint">{t("doctorSub")}</p>
     <textarea rows={3} value={question} placeholder={t("doctorPlaceholder")}
       onChange={e=>setQuestion(e.target.value)}/>
     <button className="btn primary" disabled={asking} onClick={askDoctor}>
       {asking?t("analyzing"):t("ask")}</button>
     {answer&&<div className="answer">{answer}</div>}</div>
 
-  <div className="card"><h2>⏰ {t("reminders")}</h2>
+  <div className="card"><h2><Icon name="bell" size={21}/> {t("reminders")}</h2>
     <label className="check"><input type="checkbox" checked={settings.remindersPaused}
       onChange={e=>patchSettings({remindersPaused:e.target.checked})}/>{t("pauseAll")}</label>
     {reminders.map(r=><div className="reminder" key={r.id}>
-      <span>{reminderDue(r)&&!settings.remindersPaused?"🔴 ":""}{t(r.type)||r.label}
+      <span>{reminderDue(r)&&!settings.remindersPaused?<span className="due-dot" aria-hidden="true"/>:""}{t(r.type)||r.label}
         {r.label&&r.type==="custom"?" "+r.label:""} · {plants.find(p=>p.id===r.plantId)?.name||""}
         <small> / {r.everyDays}d</small></span>
       <span className="row-gap">
@@ -457,9 +458,9 @@ function Plants({t,lang,plants,history,reminders,settings,cfg,provider,persist,
           if(r.type==="wateringR"&&r.plantId){const p=plants.find(x=>x.id===r.plantId);
             if(p)updatePlant(p.id,{watering:[...(p.watering||[]),new Date().toISOString()]});}}}>{t("done")}</button>
         <button className="btn small" onClick={()=>persist("reminders",
-          reminders.map(x=>x.id===r.id?{...x,enabled:!x.enabled}:x),setReminders)}>{r.enabled?"⏸":"▶"}</button>
+          reminders.map(x=>x.id===r.id?{...x,enabled:!x.enabled}:x),setReminders)} aria-label={r.enabled?"Pause":"Resume"}><Icon name={r.enabled?"pause":"play"} size={15}/></button>
         <button className="btn small danger" onClick={()=>persist("reminders",
-          reminders.filter(x=>x.id!==r.id),setReminders)}>✕</button></span></div>)}
+          reminders.filter(x=>x.id!==r.id),setReminders)} aria-label="Delete"><Icon name="x" size={15}/></button></span></div>)}
     <div className="form">
       <label>{t("plants")}<select value={remForm.plantId}
         onChange={e=>setRemForm({...remForm,plantId:e.target.value})}>
@@ -476,7 +477,7 @@ function Plants({t,lang,plants,history,reminders,settings,cfg,provider,persist,
       <div className="row-gap">
         <button className="btn primary" onClick={()=>persist("reminders",
           [...reminders,{...remForm,id:uid(),enabled:true,createdAt:new Date().toISOString(),lastDone:null}],
-          setReminders)}>+ {t("addReminder")}</button>
+          setReminders)}><Icon name="plus" size={17}/> {t("addReminder")}</button>
         {"Notification" in window&&<button className="btn" onClick={async()=>{
           const p=await Notification.requestPermission();showToast(p);}}>{t("enableNotifications")}</button>}
       </div></div></div>
@@ -491,7 +492,7 @@ function Settings({t,lang,settings,keys,setKeys,patchSettings,online,
    setTestResults(r=>({...r,[p]:{busy:true}}));
    try{let msg;
      if(p==="local"){const v=await verifyModel();
-       msg=`${(v.bytes/1048576).toFixed(2)} MB · SHA-256 ${v.hashOk===null?"?":v.hashOk?"✓":"✗"}`;}
+       msg=`${(v.bytes/1048576).toFixed(2)} MB · SHA-256 ${v.hashOk===null?"?":v.hashOk?"OK":"MISMATCH"}`;}
      else{const out=await E.testEngine(p,cfg);
        msg=`${t("testOk")} · ${t("modelsFound")}: ${out.models.slice(0,6).join(", ")||"—"}`;}
      setTestResults(r=>({...r,[p]:{ok:true,msg}}));
@@ -512,7 +513,7 @@ function Settings({t,lang,settings,keys,setKeys,patchSettings,online,
  return <section><h1 className="page-title">{t("settingsTitle")}</h1>
   <div className="card"><h2>{t("engineManager")}</h2>
     {ENGINE_META.filter(m=>m.id!=="compare").map(m=><div className="manager-row" key={m.id}>
-      <span>{m.icon} <strong>{t(m.name)}</strong>
+      <span className="manager-name"><Icon name={m.icon} size={18}/> <strong>{t(m.name)}</strong>
         {settings.engine===m.id&&<span className="chip on-chip">{t("active")}</span>}
         <small>{statusFor(m.id)}</small>
         {testResults[m.id]&&<small className={testResults[m.id].ok?"ok-text":"err-text"}>
@@ -524,15 +525,15 @@ function Settings({t,lang,settings,keys,setKeys,patchSettings,online,
     <label className="check"><input type="checkbox" checked={settings.fallback}
       onChange={e=>patchSettings({fallback:e.target.checked})}/>{t("fallbackToggle")}</label>
   </div>
-  <div className="card"><h2>✦ Gemini</h2><div className="form">
+  <div className="card"><h2><Icon name="sparkles" size={21}/> Gemini</h2><div className="form">
     {keyField(t("geminiKey"),"geminiKey")}
     <label>{t("geminiModel")}<select value={settings.model}
       onChange={e=>patchSettings({model:e.target.value})}>
       {E.FREE_MODELS.map(m=><option key={m} value={m}>{m} · FREE</option>)}</select></label>
     <p className="hint">{t("keySession")}</p></div></div>
-  <div className="card"><h2>⚡ Groq</h2><div className="form">
+  <div className="card"><h2><Icon name="zap" size={21}/> Groq</h2><div className="form">
     {keyField(t("groqKey"),"groqKey")}<p className="hint">{E.GROQ_MODEL} · {t("keySession")}</p></div></div>
-  <div className="card"><h2>🦙 Ollama</h2><div className="form">
+  <div className="card"><h2><Icon name="server" size={21}/> Ollama</h2><div className="form">
     <label>{t("ollamaUrl")}<input value={settings.ollamaUrl}
       onChange={e=>patchSettings({ollamaUrl:e.target.value})}/></label>
     <label>{t("ollamaModel")}<input value={settings.ollamaModel} list="ollama-models"
@@ -540,14 +541,14 @@ function Settings({t,lang,settings,keys,setKeys,patchSettings,online,
     <datalist id="ollama-models"><option value="llava"/><option value="llama3.2-vision"/>
       <option value="qwen2.5vl"/></datalist>
     <p className="hint">{t("ollamaHelp")}</p></div></div>
-  <div className="card"><h2>🖥 {t("engineLocalServer")}</h2><div className="form">
+  <div className="card"><h2><Icon name="monitor" size={21}/> {t("engineLocalServer")}</h2><div className="form">
     <label>{t("localServerUrl")}<input value={settings.localServerUrl}
       onChange={e=>patchSettings({localServerUrl:e.target.value})}/></label>
     <label>{t("localServerModel")}<input value={settings.localServerModel}
       onChange={e=>patchSettings({localServerModel:e.target.value})}/></label>
     {keyField(t("localServerKey"),"localServerKey")}
     <p className="hint">{t("localServerHelp")}</p></div></div>
-  <div className="card"><h2>📱 {t("localEngine")}</h2><p>{t("localHelp")}</p>
+  <div className="card"><h2><Icon name="cpu" size={21}/> {t("localEngine")}</h2><p>{t("localHelp")}</p>
     <div className="row-gap">
       <button className="btn" onClick={()=>runTest("local")}>{t("modelCheck")}</button>
       <button className="btn" onClick={async()=>{setLocalMsg(t("testing"));
@@ -555,7 +556,7 @@ function Settings({t,lang,settings,keys,setKeys,patchSettings,online,
         catch(e){setLocalMsg(t("errLocal")+" "+e.message);}}}>{t("preload")}</button>
       <button className="btn primary" onClick={async()=>{setLocalMsg(t("testing"));
         try{const r=await selfTest(lang);
-          setLocalMsg(`✓ ${r.ms} ms · ${r.classes} classes · ${r.label}`);}
+          setLocalMsg(`${r.ms} ms · ${r.classes} classes · ${r.label}`);}
         catch(e){setLocalMsg(t("errLocal")+" "+String(e.message||"").slice(0,200));}}}>{t("selfTest")}</button>
     </div>
     {testResults.local&&<p className={testResults.local.ok?"ok-text":"err-text"}>
@@ -564,6 +565,6 @@ function Settings({t,lang,settings,keys,setKeys,patchSettings,online,
   <div className="card"><h2>{t("legal")}</h2><div className="row-gap">
     <button className="btn" onClick={()=>setLegal("terms")}>{t("terms")}</button>
     <button className="btn" onClick={()=>setLegal("privacy")}>{t("privacy")}</button></div>
-    <p className="hint">{t("version")} 2.0.0 · React + Vite</p></div>
+    <p className="hint">{t("version")} 2.0.1 · React + Vite</p></div>
  </section>;
 }

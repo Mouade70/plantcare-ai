@@ -57,8 +57,8 @@ assert.equal(out.provider,"localserver");n++;console.log("✓ localserver mocked
 out=await E.testEngine("ollama",{ollamaUrl:"http://localhost:11434"},mockFetch);
 assert.deepEqual(out.models,["llava"]);n++;console.log("✓ ollama test");
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-ok("version 2.0.0",()=>{assert.match(read("package.json"),/"version": "2\.0\.0"/);
-  assert.match(read("index.html"),/V2\.0/);assert.match(read("src/App.jsx"),/v2\.0\.0/);});
+ok("version 2.0.1",()=>{assert.match(read("package.json"),/"version": "2\.0\.1"/);
+  assert.match(read("index.html"),/V2\.0\.1/);assert.match(read("src/App.jsx"),/v2\.0\.1/);});
 ok("react entry",()=>{assert.match(read("index.html"),/id="root"/);
   assert.match(read("src/main.jsx"),/createRoot/);});
 ok("CSP",()=>{const h=read("index.html");assert.match(h,/wasm-unsafe-eval/);
@@ -75,4 +75,14 @@ ok("sw own caches",()=>{const sw=read("public/sw.js");
   assert.match(sw,/plantcare-/);assert.match(sw,/plant-model\.onnx/);});
 ok("no secrets",()=>{for(const f of["src/App.jsx","src/engines.js","index.html"])
   assert.ok(!/AIza[0-9A-Za-z_-]{20,}|gsk_[0-9A-Za-z]{20,}/.test(read(f)),f);});
+ok("no emoji in UI, real SVG icons",()=>{
+  const emoji=/[\u{1F000}-\u{1FAFF}\u2600-\u27BF\uFE0F\u2B00-\u2BFF]/u;
+  for(const f of["src/App.jsx","src/i18n.js","src/engines.js","src/localEngine.js","src/storage.js","src/main.jsx","src/icons.jsx","index.html"])
+    assert.ok(!emoji.test(read(f)),"emoji found in "+f);
+  const icons=read("src/icons.jsx");
+  assert.match(icons,/viewBox="0 0 24 24"/);assert.match(icons,/stroke="currentColor"/);
+  for(const name of["leaf","sprout","camera","cpu","sparkles","zap","server","monitor","scale","history","settings","bell","droplet","stethoscope"])
+    assert.ok(icons.includes(name+":"),"missing icon "+name);
+  assert.match(read("src/App.jsx"),/from "\.\/icons\.jsx"/);
+  assert.ok((read("src/App.jsx").match(/<Icon /g)||[]).length>=20,"icons used throughout");});
 console.log(`\n${n} tests passed`);
