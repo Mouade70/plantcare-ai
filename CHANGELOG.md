@@ -3,6 +3,23 @@
 All notable changes to PlantCare AI are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); versions follow SemVer.
 
+## [2.0.0] — 2026-12-24
+
+Complete rebuild in **React + Vite** (the old static HTML app is gone).
+
+- Component architecture: `src/App.jsx`, `src/engines.js` (Gemini free-tier,
+  Groq, Ollama, LM Studio/llama.cpp, payload builders/parsers),
+  `src/localEngine.js` (bundled ONNX MobileNetV2, 4-view TTA, quality gate,
+  model size + SHA-256 verification, self-test), `src/storage.js`
+  (IndexedDB, keys never persisted), `src/i18n.js` (EN/FR + Terms/Privacy).
+- All V1.2 features preserved: multi-photo diagnosis, top-3 + category +
+  insufficient-image, Compare, engine manager with explained fallback,
+  plant profiles, Plant Doctor, reminders, history, PWA + service worker.
+- Mobile-first layout: compact one-row header, unclipped hero, small chips,
+  visible step tabs, one-row 4-item bottom nav with safe-area.
+- Build: `npm run build` → `dist/`; model/runtime copied from `assets/`
+  into `public/assets/` at build time and served same-origin.
+
 ## [1.2.2] — 2026-12-24
 
 Mobile UX repair from a real-device report (Galaxy S10e): header, hero and

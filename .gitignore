@@ -12,3 +12,8 @@ Thumbs.db
 # Misc
 node_modules/
 *.log
+
+# React/Vite
+dist/
+public/assets/
+public/icon.svg
