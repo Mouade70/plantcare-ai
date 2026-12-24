@@ -1,4 +1,4 @@
-# PlantCare AI **V2.0.1 — rebuilt in React + Vite.** Diagnose plant problems from a photo,
+# PlantCare AI **V2.0.2.** Diagnose plant problems from a photo,
 in English or French, with a Neo-Brutalist mobile-first UI.
 
 Live: https://plantcare-ai-mu.vercel.app
@@ -31,6 +31,11 @@ photo quality gate · plant profiles with observations + watering log ·
 contextual Plant Doctor · care reminders · history · IndexedDB persistence
 (profiles/history/reminders/settings; keys never persisted) · PWA offline
 with model SHA-256 verification · Terms/Privacy EN/FR.
+
+## Repository layout
+`index.html` at the root is only the Vite entry page (a root div plus the
+module script); the whole app lives in `src/`. There is no old static
+HTML app in this repository.
 
 ## Architecture
 ```

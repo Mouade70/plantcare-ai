@@ -3,6 +3,18 @@
 All notable changes to PlantCare AI are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); versions follow SemVer.
 
+## [2.0.2] — 2026-12-24
+
+- Fixed on-device analysis: the runtime loads its WebAssembly glue as an
+  ES module (`ort-wasm-simd-threaded.mjs`, now shipped) and asset paths are
+  absolute same-origin URLs, so the module specifier resolves. Previously:
+  "Failed to resolve module specifier 'assets/ort-wasm-simd-threaded.mjs'".
+- Product language in the UI: no framework/runtime jargon, engine named
+  "On this device", footer/version cleaned.
+- Organized mobile flow: compact hero, no pill clutter, engine picker as a
+  compact radio list, sticky Analyze above the bottom nav with progress and
+  retry on error, grouped Settings.
+
 ## [2.0.1] — 2026-12-24
 
 - Real icons, no emoji: every emoji used as UI iconography (engines, nav,

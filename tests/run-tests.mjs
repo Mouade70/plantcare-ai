@@ -57,8 +57,8 @@ assert.equal(out.provider,"localserver");n++;console.log("✓ localserver mocked
 out=await E.testEngine("ollama",{ollamaUrl:"http://localhost:11434"},mockFetch);
 assert.deepEqual(out.models,["llava"]);n++;console.log("✓ ollama test");
 const read=p=>readFileSync(new URL("../"+p,import.meta.url),"utf8");
-ok("version 2.0.1",()=>{assert.match(read("package.json"),/"version": "2\.0\.1"/);
-  assert.match(read("index.html"),/V2\.0\.1/);assert.match(read("src/App.jsx"),/v2\.0\.1/);});
+ok("version 2.0.2",()=>{assert.match(read("package.json"),/"version": "2\.0\.2"/);
+  assert.match(read("index.html"),/V2\.0\.2/);assert.match(read("src/App.jsx"),/v2\.0\.2/);});
 ok("react entry",()=>{assert.match(read("index.html"),/id="root"/);
   assert.match(read("src/main.jsx"),/createRoot/);});
 ok("CSP",()=>{const h=read("index.html");assert.match(h,/wasm-unsafe-eval/);
@@ -85,4 +85,42 @@ ok("no emoji in UI, real SVG icons",()=>{
     assert.ok(icons.includes(name+":"),"missing icon "+name);
   assert.match(read("src/App.jsx"),/from "\.\/icons\.jsx"/);
   assert.ok((read("src/App.jsx").match(/<Icon /g)||[]).length>=20,"icons used throughout");});
+
+ok("no tech jargon in UI",()=>{
+  for(const f of["src/i18n.js","index.html"])
+    assert.ok(!/React|Vite|ONNX/.test(read(f)),"jargon in "+f);
+  const app=read("src/App.jsx").replace(/^import React.*$/m,"");
+  assert.ok(!/React|Vite|ONNX/.test(app),"jargon in App.jsx UI");});
+ok("wasm paths absolute + mjs runtime present",()=>{
+  const le=read("src/localEngine.js");
+  assert.match(le,/new URL\("assets\/",document\.baseURI\)/);
+  assert.match(le,/wasmPaths=assetBase\(\)/);
+  assert.ok(!/wasmPaths="assets\//.test(le));
+  assert.ok(existsSync(new URL("../assets/ort-wasm-simd-threaded.mjs",import.meta.url)));
+  assert.ok(existsSync(new URL("../public/assets/ort-wasm-simd-threaded.mjs",import.meta.url)));
+  assert.match(read("public/sw.js"),/ort-wasm-simd-threaded\.mjs/);});
+ok("sticky analyze + compact engine list",()=>{
+  const css=read("src/styles.css"),app=read("src/App.jsx");
+  assert.match(css,/\.analyze-bar\{position:fixed/);
+  assert.match(app,/analyze-bar/);assert.match(app,/engine-list/);
+  assert.match(app,/t\("retry"\)/);});
+// mocked on-device inference end-to-end (session + Image/canvas stubs)
+{
+  const {runLocal,__setSessionForTest}=await import("../src/localEngine.js");
+  const logits=new Float32Array(38).fill(-2);logits[37]=6;logits[36]=1;
+  globalThis.window={ort:{Tensor:class{constructor(t,d,dims){this.data=d;this.dims=dims;}}}};
+  globalThis.Image=class{constructor(){this.naturalWidth=224;this.naturalHeight=224;}
+    set src(v){queueMicrotask(()=>this.onload&&this.onload());}};
+  globalThis.document={baseURI:"https://example.test/",createElement:()=>({
+    width:0,height:0,getContext:()=>({drawImage(){},translate(){},scale(){},
+      createLinearGradient:()=>({addColorStop(){}}),
+      getImageData:(x,y,w,h)=>({data:new Uint8ClampedArray(w*h*4).fill(120)})})})};
+  __setSessionForTest({inputNames:["input"],outputNames:["output"],
+    run:async()=>({output:{data:logits}})});
+  const r=await runLocal([{dataUrl:"data:image/jpeg;base64,x",quality:{issues:[],lesion:null}}],
+    a=>a[0],()=>{});
+  assert.equal(r.top3.length,3);assert.equal(r.top3[0].idx,37);
+  assert.ok(r.top3[0].score>.8);n++;console.log("✓ mocked on-device inference top-3");
+  __setSessionForTest(null);
+}
 console.log(`\n${n} tests passed`);

@@ -1,7 +1,7 @@
-const CACHE="plantcare-v2-shell-1";
+const CACHE="plantcare-v2-shell-2";
 const CORE=["./","./index.html","./manifest.webmanifest","./icon.svg",
  "./assets/plant-model.onnx","./assets/ort.wasm.min.js",
- "./assets/ort-wasm-simd-threaded.js","./assets/ort-wasm-simd-threaded.wasm",
+ "./assets/ort-wasm-simd-threaded.js","./assets/ort-wasm-simd-threaded.mjs","./assets/ort-wasm-simd-threaded.wasm",
  "./assets/icon-192.png","./assets/icon-512.png"];
 self.addEventListener("install",e=>{e.waitUntil(
   caches.open(CACHE).then(c=>Promise.allSettled(

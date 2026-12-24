@@ -51,7 +51,7 @@ export default function App(){
  const [keys,setKeys]=useState({geminiKey:"",groqKey:"",localServerKey:""}); // session only
  const [images,setImages]=useState([]);
  const [ctx,setCtx]=useState({name:"",location:"",watering:"",sunlight:"",notes:"",plantId:""});
- const [busy,setBusy]=useState(false);
+ const [busy,setBusy]=useState(false);const [progress,setProgress]=useState(0);
  const [entry,setEntry]=useState(null);
  const [error,setError]=useState(null);
  const [qualityOk,setQualityOk]=useState(false);
@@ -122,13 +122,13 @@ export default function App(){
  }
  async function analyze(){
    if(!images.length){setError({msg:t("needPhoto"),detail:""});return;}
-   setBusy(true);setError(null);setEntry(null);
+   setBusy(true);setProgress(5);setError(null);setEntry(null);
    const base={id:uid(),date:new Date().toISOString(),engine:settings.engine,
      plantId:ctx.plantId||null,thumb:images[0].thumb,context:{...ctx}};
    try{
      let result=null,local=null,model=null,fallbackNote=null,usedProvider=provider;
      if(settings.engine==="local"||settings.engine==="compare"){
-       local=await runLocal(images,aggregateTop3);
+       local=await runLocal(images,aggregateTop3,setProgress);
      }
      if(provider){
        try{const out=await callProvider(provider,local?.top3);
@@ -136,7 +136,7 @@ export default function App(){
          if(out.fallbackFrom)fallbackNote=`${out.fallbackFrom} > ${out.model}`;
        }catch(e){
          if(E.shouldFallback(e,settings.fallback)){
-           if(!local)local=await runLocal(images,aggregateTop3);
+           if(!local)local=await runLocal(images,aggregateTop3,setProgress);
            fallbackNote=`${provider}: ${t(E.classifyError(e,provider))} > Local`;
            usedProvider=null;
          }else throw e;
@@ -149,7 +149,7 @@ export default function App(){
    }catch(e){
      setError({msg:t(e.kind==="local"?"errLocal":E.classifyError(e,provider)),
        detail:String(e.detail||e.message||"").slice(0,300)});
-   }finally{setBusy(false);}
+   }finally{setBusy(false);setProgress(0);}
  }
  const qualityIssues=images[0]?.quality?.issues||[];
 
@@ -157,7 +157,7 @@ export default function App(){
   <header className="topbar">
     <div className="brand"><span className="logo"><Icon name="leaf" size={20}/></span>
       <strong>PlantCare <span className="ai-badge">AI</span></strong>
-      <span className="ver">v2.0.1</span></div>
+      <span className="ver">v2.0.2</span></div>
     <div className="lang" role="group" aria-label="Language">
       {["en","fr"].map(l=><button key={l} className={lang===l?"on":""}
         onClick={()=>patchSettings({lang:l})}>{l.toUpperCase()}</button>)}
@@ -168,20 +168,16 @@ export default function App(){
   {view==="diagnose"&&<section>
     <div className="hero"><h1>{t("hero1")}<br/><span className="hl">{t("hero2")}</span></h1>
       <p>{t("heroSub")}</p>
-      <div className="chips">
-        <span className="chip"><i className={"dot"+(online?"":" off")}/>{online?t("online"):t("offline")}</span>
-        <span className="chip"><Icon name={ENGINE_META.find(m=>m.id===settings.engine)?.icon} size={14}/> {t(ENGINE_META.find(m=>m.id===settings.engine).name)}</span>
+      {(dueCount>0||installEvt)&&<div className="chips">
         {dueCount>0&&<span className="chip warn"><Icon name="bell" size={14}/> {dueCount} {t("dueReminders")}</span>}
         {installEvt&&<button className="chip btn-chip" onClick={async()=>{installEvt.prompt();setInstallEvt(null);}}>{t("install")}</button>}
-      </div>
+      </div>}
     </div>
 
     {!settings.consent&&<div className="card consent"><h2>{t("consentTitle")}</h2>
       <p>{t("consentBody")}</p>
       <div className="row-gap">
         <button className="btn primary" onClick={()=>patchSettings({consent:true})}>{t("consentAccept")}</button>
-        <button className="btn" onClick={()=>setLegal("terms")}>{t("terms")}</button>
-        <button className="btn" onClick={()=>setLegal("privacy")}>{t("privacy")}</button>
       </div></div>}
 
     <ol className="steps"><li className="on">{t("stepPhoto")}</li>
@@ -236,8 +232,8 @@ export default function App(){
       </div></details>
 
     <div className="card"><h2>{t("engine")}</h2>
-      <div className="engine-grid">{ENGINE_META.map(m=>
-        <button key={m.id} className={"engine"+(settings.engine===m.id?" on":"")}
+      <div className="engine-list" role="radiogroup">{ENGINE_META.map(m=>
+        <button key={m.id} className={"engine"+(settings.engine===m.id?" on":"")} role="radio" aria-checked={settings.engine===m.id}
           onClick={()=>patchSettings({engine:m.id})}>
           <span className="e-icon"><Icon name={m.icon} size={22}/></span><strong>{t(m.name)}</strong>
           <small>{t(m.sub)}</small></button>)}</div>
@@ -250,12 +246,17 @@ export default function App(){
       {needsKey&&!hasKey&&<div className="alert warn">{t("errKey")}
         <button className="btn small" onClick={()=>setView("settings")}>{t("settings")}</button></div>}
       <p className="hint">{settings.engine==="local"?t("readyLocal"):t("readyCloud")}</p>
-      <button className="btn primary big" disabled={busy||!images.length||!settings.consent}
-        onClick={analyze}>{busy?t("analyzing"):<><Icon name="search" size={19}/> {t("analyze")}</>}</button>
+
     </div>
 
+    <div className="analyze-bar">
+      {busy&&<div className="progress" role="progressbar" aria-valuenow={progress} aria-valuemin="0" aria-valuemax="100">
+        <i style={{width:Math.max(8,progress)+"%"}}/></div>}
+      <button className="btn primary big" disabled={busy||!images.length||!settings.consent}
+        onClick={analyze}>{busy?(progress>0&&progress<100?t("loadingEngine"):t("analyzing")):<><Icon name="search" size={19}/> {t("analyze")}</>}</button>
+    </div>
     {error&&<div className="alert error" role="alert"><strong>{t("error")}</strong>
-      <p>{error.msg}</p>{error.detail&&<code>{error.detail}</code>}</div>}
+      <p>{error.msg}</p>{error.detail&&<code>{error.detail}</code>}<button className="btn small primary" onClick={analyze}>{t("retry")}</button></div>}
     {entry&&<Result entry={entry} t={t} lang={lang}
       onNew={()=>{setEntry(null);setImages([]);window.scrollTo({top:0,behavior:"smooth"});}}/>}
   </section>}
@@ -511,7 +512,7 @@ function Settings({t,lang,settings,keys,setKeys,patchSettings,online,
    :(id==="gemini"||id==="groq")&&!keys[id+"Key"]?t("statusNeedsKey")
    :!online&&!E.isLocalProvider(id)?t("statusOffline"):t("statusReady");
  return <section><h1 className="page-title">{t("settingsTitle")}</h1>
-  <div className="card"><h2>{t("engineManager")}</h2>
+  <h2 className="group-title">{t("engine")}</h2><div className="card"><h2>{t("engineManager")}</h2>
     {ENGINE_META.filter(m=>m.id!=="compare").map(m=><div className="manager-row" key={m.id}>
       <span className="manager-name"><Icon name={m.icon} size={18}/> <strong>{t(m.name)}</strong>
         {settings.engine===m.id&&<span className="chip on-chip">{t("active")}</span>}
@@ -562,9 +563,9 @@ function Settings({t,lang,settings,keys,setKeys,patchSettings,online,
     {testResults.local&&<p className={testResults.local.ok?"ok-text":"err-text"}>
       {testResults.local.busy?t("testing"):testResults.local.msg}</p>}
     {localMsg&&<p>{localMsg}</p>}</div>
-  <div className="card"><h2>{t("legal")}</h2><div className="row-gap">
+  <h2 className="group-title">{t("legal")}</h2><div className="card"><h2>{t("legal")}</h2><div className="row-gap">
     <button className="btn" onClick={()=>setLegal("terms")}>{t("terms")}</button>
     <button className="btn" onClick={()=>setLegal("privacy")}>{t("privacy")}</button></div>
-    <p className="hint">{t("version")} 2.0.1 · React + Vite</p></div>
+    <p className="hint">{t("version")} 2.0.2</p></div>
  </section>;
 }

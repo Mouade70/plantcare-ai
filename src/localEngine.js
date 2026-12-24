@@ -1,4 +1,5 @@
 // Bundled ONNX local engine: MobileNetV2 PlantVillage 38 classes.
+export const assetBase=()=>new URL("assets/",document.baseURI).href;
 export const MODEL_URL="assets/plant-model.onnx";
 export const MODEL_BYTES=2687635;
 export const MODEL_SHA256="a8ebaf2279551114827f8aee2f501ebe17661793809b1e4db15b0f092e34a364"
@@ -67,7 +68,7 @@ export const localReady=()=>!!session;
 function loadScript(src){return new Promise((res,rej)=>{const s=document.createElement("script");
   s.src=src;s.onload=res;s.onerror=()=>rej(new Error("runtime load failed"));document.head.appendChild(s);});}
 export async function verifyModel(fetchImpl=fetch){
-  const res=await fetchImpl(MODEL_URL);
+  const res=await fetchImpl(typeof document!=="undefined"?assetBase()+"plant-model.onnx":MODEL_URL);
   if(!res.ok)throw new Error("model http "+res.status);
   const buf=await res.arrayBuffer();
   let hashOk=null;
@@ -80,9 +81,9 @@ export async function ensureLocal(onProgress){
   if(session)return session; if(loading)return loading;
   loading=(async()=>{
     onProgress?.(10);
-    if(!window.ort)await loadScript("assets/ort.wasm.min.js");
-    if(!window.ort)throw new Error("ONNX runtime missing");
-    window.ort.env.wasm.wasmPaths="assets/";window.ort.env.wasm.numThreads=1;
+    if(!window.ort)await loadScript(assetBase()+"ort.wasm.min.js");
+    if(!window.ort)throw new Error("on-device runtime missing");
+    window.ort.env.wasm.wasmPaths=assetBase();window.ort.env.wasm.numThreads=1;
     onProgress?.(35);
     const {buffer,sizeOk,hashOk}=await verifyModel();
     if(!sizeOk||hashOk===false)throw new Error("model integrity check failed");
@@ -141,8 +142,8 @@ function tensorFromCanvas(src,mode){
 }
 const softmax=logits=>{const m=Math.max(...logits),ex=logits.map(v=>Math.exp(v-m));
   const s=ex.reduce((a,b)=>a+b,0);return ex.map(v=>v/s);};
-async function inferOne(image){
-  const sess=await ensureLocal();
+async function inferOne(image,onProgress){
+  const sess=await ensureLocal(onProgress);
   const img=await new Promise((res,rej)=>{const i=new Image();
     i.onload=()=>res(i);i.onerror=()=>rej(new Error("image decode"));i.src=image.dataUrl;});
   const src=document.createElement("canvas");
@@ -167,10 +168,10 @@ async function inferOne(image){
   return {top3,views,agree,reliability:{level,top:top3[0].score,margin,entropy},
     lesion:image.quality?.lesion??null,quality:image.quality?.issues||[]};
 }
-export async function runLocal(images,aggregate){
+export async function runLocal(images,aggregate,onProgress){
   const imgs=images.slice(0,4);
-  if(imgs.length===1)return inferOne(imgs[0]);
-  const results=[];for(const im of imgs)results.push(await inferOne(im));
+  if(imgs.length===1)return inferOne(imgs[0],onProgress);
+  const results=[];for(const im of imgs)results.push(await inferOne(im,onProgress));
   const top3=aggregate(results.map(r=>r.top3));
   return {...results[0],top3,imageCount:imgs.length,
     imagesAgree:results.filter(r=>r.top3[0].idx===top3[0].idx).length,
@@ -190,3 +191,5 @@ export async function selfTest(lang){
   return {ms:Math.round(performance.now()-t0),label:`${lab.plant} — ${lab.condition}`,
     classes:probs.length};
 }
+
+export function __setSessionForTest(s){session=s;loading=null;}
