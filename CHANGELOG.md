@@ -3,6 +3,26 @@
 All notable changes to PlantCare AI are documented here.
 Format follows [Keep a Changelog](https://keepachangelog.com); versions follow SemVer.
 
+## [1.2.2] — 2026-12-24
+
+Mobile UX repair from a real-device report (Galaxy S10e): header, hero and
+status pills were enormous, the hero clipped under the sticky header, step
+tabs were overlapped, the sticky Analyze bar squeezed its hint, and the
+bottom nav wrapped to two rows.
+
+- Root cause: `app-v12.css` was linked **before** the inline `<style>`, so
+  every compact-mobile rule lost the CSS cascade to the desktop base rules
+  (e.g. bottom nav stayed `repeat(3,1fr)`). The sheet is now linked after
+  the inline styles, with a `?v=1.2.2` cache-bust, and the inline nav rule
+  itself is 4-column as a belt-and-braces fix.
+- Phone layout (≤640px): ~52px single-row header (version badge hidden,
+  small EN/FR), 28–30px hero with no clipping, small status chips, fully
+  visible step tabs, sticky Analyze as hint-above-full-width-button parked
+  above the nav, one-row 4-item bottom nav (~62px + safe area), content
+  padding so nothing hides behind either bar.
+- Service worker shell v8: install fetches bypass HTTP cache and shell
+  assets use stale-while-revalidate, so style fixes reach installed phones.
+
 ## [1.2.1] — 2026-12-24
 
 > Requested as the "1.2.0 update"; 1.2.0 already shipped earlier today, so

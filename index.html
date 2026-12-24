@@ -11,11 +11,10 @@
 <meta name="description" content="PlantCare AI — photograph a plant leaf and get a diagnosis on-device, or with Google Gemini or Groq using your own API key.">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self' https://generativelanguage.googleapis.com https://api.groq.com https://huggingface.co https://cdn.jsdelivr.net http://localhost:* http://127.0.0.1:*; worker-src 'self' blob:; manifest-src 'self'; base-uri 'self'; form-action 'self'">
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="app-v12.css">
 <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png">
 <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-title" content="PlantCare AI">
-<title>PlantCare AI — V1.2.1</title>
+<title>PlantCare AI — V1.2.2</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800;900&family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&display=swap" rel="stylesheet">
@@ -459,7 +458,7 @@ footer .strip{display:inline-block;background:var(--ink);color:var(--yellow);fon
 footer p{font-weight:600;color:var(--muted);margin:14px 0 0}
 footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:8px}
 .bottom-nav{position:fixed;left:12px;right:12px;bottom:calc(12px + var(--bottom-pad));z-index:50;
-  display:grid;grid-template-columns:repeat(3,1fr);gap:8px;background:var(--paper);
+  display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:var(--paper);
   border:3px solid var(--ink);border-radius:20px;box-shadow:var(--shadow);padding:8px}
 .bottom-nav button{border:0;background:transparent;border-radius:14px;min-height:56px;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
@@ -503,6 +502,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
 }
 @media print{.bottom-nav,.mobile-action,header,.toast{display:none!important}body{padding-bottom:0}}
 </style>
+<link rel="stylesheet" href="app-v12.css?v=1.2.2">
 </head>
 <body data-view="diagnose">
 <div class="update-banner" id="updateBanner" role="status"><span data-i18n="updateReady">A new version of PlantCare AI is ready.</span><button type="button" class="btn btn-sm btn-green" id="updateReloadBtn" data-i18n="updateNow">Update now</button></div>
@@ -510,7 +510,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
   <div class="wrap head-in">
     <div class="logo">
       <span class="logo-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="#141414" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 20A7 7 0 0 1 4 13c0-5 4-9 12-10 1 8-2 14-7 15"/><path d="M4 21c2-6 6-10 11-12"/></svg></span>
-      <span>PlantCare <em>AI</em></span> <span class="version-badge">v1.2.1</span>
+      <span>PlantCare <em>AI</em></span> <span class="version-badge">v1.2.2</span>
     </div>
     <nav class="head-nav" aria-label="Main">
       <button type="button" data-nav="diagnose" aria-current="page" data-i18n="navDiagnose">Diagnose</button>
@@ -835,7 +835,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
         <div id="engineManagerRows"></div>
         <label class="switch-row"><input type="checkbox" id="fallbackToggle" checked>
           <span data-i18n="fallbackToggle">If a cloud engine fails, fall back to Local and explain why in the result</span></label>
-        <p class="help"><span class="version-badge">v1.2.1</span> <span data-i18n="savedDevice">Saved on this device</span>: profiles · history · reminders. API keys: session only.</p>
+        <p class="help"><span class="version-badge">v1.2.2</span> <span data-i18n="savedDevice">Saved on this device</span>: profiles · history · reminders. API keys: session only.</p>
       </div>
       <h2 data-i18n="providersTitle">Providers</h2>
 
@@ -1076,7 +1076,7 @@ footer .foot-links{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;ma
   </section>
 
   <footer>
-    <span class="strip">PLANTCARE AI v1.2.1 · LOCAL + OLLAMA + GEMINI + GROQ</span>
+    <span class="strip">PLANTCARE AI v1.2.2 · LOCAL + OLLAMA + GEMINI + GROQ</span>
     <p data-i18n="footer">Made for growers, gardeners and the plant-obsessed. AI guidance, not a lab test.</p>
     <div class="foot-links">
       <button type="button" class="linklike" id="footerTerms" data-i18n="termsTitle">Terms of Use</button>
@@ -3520,6 +3520,6 @@ setLang((navigator.language||"").toLowerCase().indexOf("fr")===0?"fr":"en");
 updateProviderUI();updateAnalyzeUI();renderHistory();checkLocalCache();
 updateNetUI();updatePwaUI();registerServiceWorker();
 </script>
-<script src="app-v12.js"></script>
+<script src="app-v12.js?v=1.2.2"></script>
 </body>
 </html>

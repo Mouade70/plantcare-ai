@@ -37,8 +37,8 @@ ok("categoryOf", PC12.categoryOf("fungal", null) === "fungal" && PC12.categoryOf
    PC12.categoryOf("bogus", null) === "unknown");
 
 // static / security checks
-ok("version 1.2.1 package", JSON.parse(read("package.json")).version === "1.2.1");
-ok("version badge in UI", html.includes("v1.2.1") && html.includes("V1.2.1"));
+ok("version 1.2.2 package", JSON.parse(read("package.json")).version === "1.2.2");
+ok("version badge in UI", html.includes("v1.2.2") && html.includes("V1.2.2"));
 ok("CSP meta present", html.includes("Content-Security-Policy") &&
    html.includes("https://generativelanguage.googleapis.com") && html.includes("https://api.groq.com"));
 ok("no hardcoded API keys", !/AIza[0-9A-Za-z_-]{20,}/.test(html + v12) && !/gsk_[0-9A-Za-z]{20,}/.test(html + v12));
@@ -51,7 +51,7 @@ ok("top3 cloud render", html.includes("top3CloudHtml"));
 ok("engine manager", html.includes('id="engineManagerRows"') && html.includes('id="fallbackToggle"'));
 ok("plants view + doctor + reminders", html.includes('id="view-plants"') && html.includes('id="doctorAsk"') && html.includes('id="remindersList"'));
 ok("model integrity sha", html.includes("a8ebaf2279551114827f8aee2f501ebe17661793809b1e4db15b0f092e34a364"));
-ok("SW v7 caches v12 assets", sw.includes("plantcare-shell-v7") && sw.includes("app-v12.js") && sw.includes("app-v12.css"));
+ok("SW v8 caches v12 assets", sw.includes("plantcare-shell-v8") && sw.includes("app-v12.js") && sw.includes("app-v12.css"));
 ok("SW only deletes own caches", sw.includes('k.indexOf("plantcare-") === 0'));
 ok("bundled model paths intact", html.includes("./assets/plant-model.onnx") &&
    fs.existsSync(path.join(root, "assets/plant-model.onnx")) &&
@@ -127,6 +127,36 @@ ok("mobile compact density", css.includes("@media(max-width:640px)") &&
    css.includes("min-height:44px") && css.includes(".bottom-nav{grid-template-columns:repeat(4,1fr)}"));
 ok("legal local server EN/FR", html.includes("3b. Ollama / local server mode") &&
    html.includes("3b. Mode Ollama / serveur local"));
+
+// V1.2.2 mobile UX regression (real-device screenshot report)
+ok("css linked AFTER inline style (cascade wins)",
+   html.indexOf('app-v12.css?v=1.2.2') > html.indexOf('</style>') &&
+   html.indexOf('app-v12.css') === html.lastIndexOf('app-v12.css'));
+ok("bottom nav 4 cols inline + sheet, no 3-col rule left",
+   html.includes("grid-template-columns:repeat(4,1fr)") &&
+   !html.includes("grid-template-columns:repeat(3,1fr);gap:8px;background:var(--paper)") &&
+   css.includes(".bottom-nav{left:10px;right:10px") &&
+   css.includes("grid-template-columns:repeat(4,1fr);gap:4px;padding:6px"));
+ok("compact header + hidden version badge on phone",
+   css.includes(".head-in{gap:8px;padding:6px 0;min-height:52px}") &&
+   css.includes(".version-badge{display:none}") &&
+   css.includes(".lang-toggle button{padding:5px 10px;min-height:38px"));
+ok("hero compact, not clipped",
+   css.includes(".hero{padding:16px 0 0}") && css.includes(".hero h1{font-size:30px") &&
+   css.includes("@media(max-width:430px)") && css.includes(".hero h1{font-size:28px}"));
+ok("small status chips", css.includes(".pill{font-size:12px;padding:4px 9px"));
+ok("step tabs visible above card", css.includes(".steps{position:relative;z-index:2"));
+ok("sticky analyze: hint above full-width button, above nav",
+   css.includes("flex-direction:column;align-items:stretch") &&
+   css.includes("bottom:calc(82px + var(--bottom-pad))") &&
+   css.includes(".mobile-action .btn{flex:none;width:100%;min-height:50px") &&
+   css.includes('body[data-view="diagnose"].has-photo{padding-bottom:calc(196px'));
+ok("content padding clears one-row nav",
+   css.includes("padding-bottom:calc(92px + var(--bottom-pad))") &&
+   css.includes(".bottom-nav button{min-height:50px;font-size:11px"));
+ok("SW stale-while-revalidate + reload install",
+   sw.includes("stale-while-revalidate") && sw.includes('cache: "reload"') &&
+   sw.includes("ignoreSearch: true"));
 
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);

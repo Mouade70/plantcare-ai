@@ -1,7 +1,7 @@
-/* PlantCare AI service worker — V1.2.1 (offline mode 2.0).
+/* PlantCare AI service worker — V1.2.2 (offline mode 2.0).
    Shell + bundled local model/runtime are cached for offline Local mode.
    Activation deletes ONLY old plantcare-* caches, never unrelated caches. */
-var SHELL_CACHE = "plantcare-shell-v7";
+var SHELL_CACHE = "plantcare-shell-v8";
 var MODEL_CACHE = "plantcare-local-model-v3";
 var SHELL = ["./", "./index.html", "./app-v12.js", "./app-v12.css",
   "./manifest.webmanifest", "./icon.svg",
@@ -11,7 +11,7 @@ var MODEL_FILES = ["./assets/plant-model.onnx", "./assets/ort.wasm.min.js",
   "./assets/ort-wasm-simd-threaded.js", "./assets/ort-wasm-simd-threaded.wasm"];
 self.addEventListener("install", function (e) {
   e.waitUntil(Promise.all([
-    caches.open(SHELL_CACHE).then(function (c) { return c.addAll(SHELL); }),
+    caches.open(SHELL_CACHE).then(function (c) { return c.addAll(SHELL.map(function (u) { return new Request(u, { cache: "reload" }); })); }),
     caches.open(MODEL_CACHE).then(function (c) { return c.addAll(MODEL_FILES); })
       .catch(function () { /* model cache is best-effort at install */ })
   ]).then(function () { return self.skipWaiting(); }));
@@ -51,14 +51,17 @@ self.addEventListener("fetch", function (e) {
     return;
   }
   if (url.origin === self.location.origin) {
-    e.respondWith(caches.match(e.request).then(function (hit) {
-      return hit || fetch(e.request).then(function (res) {
+    // stale-while-revalidate: serve cache instantly, refresh in background
+    // so CSS/JS fixes reach phones without waiting for a cache purge.
+    e.respondWith(caches.match(e.request, { ignoreSearch: true }).then(function (hit) {
+      var network = fetch(e.request).then(function (res) {
         if (res.ok) {
           var copy = res.clone();
           caches.open(SHELL_CACHE).then(function (c) { c.put(e.request, copy); });
         }
         return res;
-      });
+      }).catch(function () { return hit; });
+      return hit || network;
     }));
   }
 });

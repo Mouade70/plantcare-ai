@@ -171,7 +171,7 @@ flowchart TD
 plantcare-ai/
 ├── index.html              # Core app: UI, i18n (EN/FR), engines, legal pages
 ├── app-v12.js              # V1.2+ module: profiles, Doctor, reminders, engine manager, Ollama/local-server engines, IndexedDB
-├── app-v12.css             # V1.2 polish + V1.2.1 compact mobile density
+├── app-v12.css             # V1.2 polish + compact mobile density (linked after inline CSS)
 ├── tests/run-tests.mjs     # Dependency-free Node tests (npm test)
 ├── manifest.webmanifest    # PWA manifest (icons, theme, standalone display)
 ├── sw.js                   # Service worker: shell + local-model offline cache
